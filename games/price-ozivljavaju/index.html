@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>"
+    />
+    <title>Priče oživljavaju</title>
+  </head>
+  <body>
+    <main id="stage" data-page="shelf">
+      <section id="shelf">
+        <h1>Priče oživljavaju</h1>
+        <button id="book" aria-label="Otvori knjigu Ivica i Marica">
+          <img src="./assets/cover.webp" alt="Ivica i Marica" draggable="false" />
+          <span class="ribbon" id="ribbon">Otvori knjigu</span>
+        </button>
+      </section>
+      <div id="view" tabindex="-1" role="application" aria-label="Staza kroz šumu"></div>
+      <div id="story" hidden>
+        <button id="again" class="round"></button>
+        <div id="reading">
+          <p id="words" aria-live="polite"></p>
+          <div id="passages" aria-label="Odlomci"></div>
+        </div>
+        <button id="action" class="gold"></button>
+      </div>
+      <div id="path" hidden>
+        <div id="pebbles" role="status"></div>
+        <button id="guide" class="round" aria-label="Kreni prema svjetlu" title="Kreni prema svjetlu"></button>
+      </div>
+      <button id="chapter" hidden aria-haspopup="dialog"></button>
+      <button id="back" class="round"></button>
+      <div id="tools">
+        <button id="voice" class="round"></button>
+        <button id="expand" class="round" hidden></button>
+      </div>
+      <dialog id="contents" aria-labelledby="bookTitle">
+        <h2 id="bookTitle">Ivica i Marica</h2>
+        <button id="close" class="round" aria-label="Zatvori">×</button>
+        <nav id="chapters" aria-label="Odaberi poglavlje"></nav>
+      </dialog>
+      <p id="message" hidden role="alert"></p>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
