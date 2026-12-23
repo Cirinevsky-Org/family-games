@@ -109,7 +109,8 @@ function home(focus = "sport0") {
       </div>
       <button id="difficulty"></button>
       <button id="cup" class="gold">${icon("cup")}Turnir${icon("next")}</button>
-    </div>`,
+    </div>
+    <p class="voice-credit">Glas u igri stvorila je umjetna inteligencija.</p>`,
     focus,
   );
   sports.forEach((_, i) => (element("sport" + i).onclick = () => start([i])));

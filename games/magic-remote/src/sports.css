@@ -258,8 +258,16 @@ h1 em {
   color: var(--ink);
 }
 .options {
-  bottom: 3.05cqw;
+  bottom: 4.1cqw;
   gap: 2.1cqw;
+}
+.voice-credit {
+  position: absolute;
+  bottom: 0.8cqw;
+  width: 100%;
+  text-align: center;
+  font-size: clamp(1.45cqw, 12px, 2.2cqw);
+  color: #c6dbff;
 }
 .options > button,
 .players {
@@ -560,7 +568,7 @@ a svg {
   .cards {
     flex-direction: column;
     top: 17cqw;
-    bottom: 39cqw;
+    bottom: 42.5cqw;
     height: auto;
     gap: 2.5cqh;
   }
@@ -590,8 +598,12 @@ a svg {
   }
   .options {
     flex-wrap: wrap;
-    bottom: 4cqw;
+    bottom: 7.5cqw;
     gap: 2.4cqw;
+  }
+  .voice-credit {
+    bottom: 1.5cqw;
+    font-size: 3.4cqw;
   }
   .options > button,
   .players {

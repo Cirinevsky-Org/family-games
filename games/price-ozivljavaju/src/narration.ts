@@ -1,7 +1,16 @@
 import pages from "./story.json";
 
-const clips = import.meta.glob<string>("../assets/voice/*.mp3", { eager: true, import: "default" });
+// Keep the old local-only recording out of the site and offline cache.
+const clips = import.meta.glob<string>(["../assets/voice/*.mp3", "!../assets/voice/page4.mp3"], { eager: true, import: "default" });
 const numbers = ["one", "two", "three", "four", "five"];
+
+function clip(name: string) {
+  return clips[`../assets/voice/${name}.mp3`];
+}
+
+export function hasNarration(chapter: number) {
+  return Boolean(clip("page" + chapter));
+}
 
 // Keep one decoder for webOS. Story tracks contain all four passages so no autoplay is needed between captions.
 export function createNarration(showCaption: (index: number) => void, unavailable: () => void) {
@@ -30,8 +39,9 @@ export function createNarration(showCaption: (index: number) => void, unavailabl
     stop();
     track = name;
     elapsed = start;
-    fallback = false;
-    const url = clips["../assets/voice/" + name + ".mp3"];
+    const url = clip(name);
+    fallback = !url && name.startsWith("page");
+    if (fallback) return;
     if (!url) throw new Error("Missing audio: " + name);
     if (muted) return;
     const current = revision;

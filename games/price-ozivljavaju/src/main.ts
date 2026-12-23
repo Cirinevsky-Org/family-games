@@ -3,7 +3,7 @@ import { createStage } from "#shared/engine/stage";
 import { createAdventure } from "./adventure";
 import { createBook } from "./popUp";
 import { createEscape } from "./escape";
-import { createNarration } from "./narration";
+import { createNarration, hasNarration } from "./narration";
 import pages from "./story.json";
 import "./story.css";
 
@@ -162,8 +162,9 @@ function readChapter(chapter: number) {
   element("shelf").hidden = element("path").hidden = true;
   element("story").hidden = chapters.hidden = false;
   view.inert = true;
-  chapters.textContent = chapter + 1 + " / " + pages.length + "   ·   " + data.title;
-  chapters.setAttribute("aria-label", data.title + ". Odaberi poglavlje");
+  const title = hasNarration(chapter) ? data.title : data.title + " · Čitajmo zajedno";
+  chapters.textContent = chapter + 1 + " / " + pages.length + "   ·   " + title;
+  chapters.setAttribute("aria-label", title + ". Odaberi poglavlje");
   chapters.title = "Odaberi poglavlje";
   passageButtons = data.lines.map((_, i) => {
     const dot = document.createElement("button");
