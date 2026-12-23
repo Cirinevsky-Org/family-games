@@ -2,6 +2,7 @@ import { siteVersion } from "#shared/ui/version";
 import "./menu.css";
 
 interface GameInfo {
+  order?: number;
   authors: string[];
   description: string;
   title: string;
@@ -16,7 +17,7 @@ const previews = import.meta.glob<string>("./previews/*.webp", { eager: true, im
 
 const games = Object.entries(gameInfoByPath)
   .map(([path, info]) => ({ id: path.split("/")[2] ?? "", ...info }))
-  .sort((a, b) => a.title.localeCompare(b.title));
+  .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 const list = document.querySelector<HTMLUListElement>("#games");
 
