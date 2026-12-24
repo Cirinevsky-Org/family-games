@@ -7,6 +7,7 @@ import {
   CatmullRomCurve3,
   Color,
   DirectionalLight,
+  CylinderGeometry,
   DoubleSide,
   Fog,
   Group,
@@ -75,12 +76,21 @@ const palettes = [
 type Palette = (typeof palettes)[number];
 
 export const trail: [number, number][] = [
-  [-1.6, 2.4],
-  [-2.8, 0.9],
-  [-0.8, -0.35],
-  [2.25, -1.45],
-  [1.5, -3.1],
+  [-2.15, -1.05],
+  [0, -5.65],
+  [0, -11.65],
+  [2.25, -16],
+  [-1.3, -21],
 ];
+export const crumbs: [number, number][] = [
+  [2.4, -1.2],
+  [-1.35, -5.75],
+  [-2.15, -10.65],
+  [1.8, -15.78],
+  [1.05, -20.3],
+];
+export const journey = 21;
+export const bridge = -8.65;
 
 function paint(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -200,21 +210,25 @@ function oak(c: CanvasRenderingContext2D, random: () => number, { wood, leaves }
 
 function meadow(c: CanvasRenderingContext2D, random: () => number, chapter: Chapter) {
   const palette = palettes[chapter];
-  c.scale(1024 / 20, 1024 / 20);
-  c.translate(10, 10);
+  const distance = chapter === 1 || chapter === 2 ? journey : 0;
+  const length = 20 + distance;
+  c.scale(1024 / 20, 1024 / length);
+  c.translate(10, 10 + distance);
   c.fillStyle = palette.hills[3];
-  c.fillRect(-10, -10, 20, 20);
-  wash(c, 0, 0, 8, palette.grass);
-  for (let i = 0; i < 180; i++) {
-    wash(c, random() * 16 - 8, random() * 12 - 7, random() * 1.8 + 0.4, i % 2 ? palette.light : palette.shade);
+  c.fillRect(-10, -10 - distance, 20, length);
+  for (let z = 0; z >= -distance; z -= 7) wash(c, 0, z, 8, palette.grass);
+  for (let i = 0; i < (distance ? 360 : 180); i++) {
+    wash(c, random() * 16 - 8, random() * (12 + distance) - 7 - distance, random() * 1.8 + 0.4, i % 2 ? palette.light : palette.shade);
   }
   const route = new CatmullRomCurve3([
     new Vector3(2, 0, 5),
     new Vector3(0, 0, 3.3),
-    ...trail.map(([x, z]) => new Vector3(chapter === 0 ? x * 0.35 : x, 0, z)),
-    new Vector3(0, 0, -4.55),
-    ...(chapter === 2 ? [new Vector3(-1, 0, -6), new Vector3(0.8, 0, -8.6)] : []),
-  ]).getPoints(65);
+    ...(distance
+      ? (chapter === 1 ? trail : crumbs).map(([x, z]) => new Vector3(x, 0, z))
+      : [new Vector3(-0.88, 0, 0.76), new Vector3(0.61, 0, -1.84)]),
+    new Vector3(0, 0, -4.55 - distance),
+    ...(chapter === 2 ? [new Vector3(-1, 0, -6 - distance), new Vector3(0.8, 0, -8.6 - distance)] : []),
+  ]).getPoints(distance ? 152 : 65);
   c.lineCap = "round";
   c.lineJoin = "round";
   c.beginPath();
@@ -238,10 +252,10 @@ function meadow(c: CanvasRenderingContext2D, random: () => number, chapter: Chap
   }
   for (let i = 0; i < 8400; i++) {
     const x = random() * 17 - 8.5;
-    const z = random() * 12 - 7;
+    const z = random() * (12 + distance) - 7 - distance;
     oval(c, x, z, 0.014 + random() * 0.065, random() * 0.023, i % 2 ? "#97dfbe32" : "#0615293d", random() - 0.5);
   }
-  wash(c, 0, -4.6, 2.2, chapter === 2 ? "#bffca84c" : "#ffb440c9");
+  wash(c, 0, -4.6 - distance, 2.2, chapter === 2 || chapter === 0 ? "#bffca84c" : "#ffb440c9");
   for (const [x, z] of [
     [-4, -2],
     [3.6, 2],
@@ -251,6 +265,32 @@ function meadow(c: CanvasRenderingContext2D, random: () => number, chapter: Chap
     [4, -4],
   ] as const) {
     wash(c, x, z, 1.45, palette.shade);
+  }
+  if (chapter === 1) brook(c, random);
+}
+
+function brook(c: CanvasRenderingContext2D, random: () => number) {
+  function bank(x: number) {
+    return bridge + Math.sin(x * 0.77) * 0.66;
+  }
+  c.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const x = i / 10 - 10;
+    c.lineTo(x, bank(x));
+  }
+  for (const [color, width] of [
+    ["#243c4c", 3.3],
+    ["#5b9294", 2.84],
+    ["#38869d", 2.68],
+    ["#235782", 2.15],
+  ] as const) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+  }
+  for (let i = 0; i < 220; i++) {
+    const x = random() * 18 - 9;
+    oval(c, x, bank(x) + random() * 2.5 - 1.25, 0.07 + random() * 0.38, 0.02 + random() * 0.025, i % 3 ? "#8ae5ef75" : "#e6ffffbe");
   }
 }
 
@@ -326,7 +366,7 @@ function cottage(scene: Group, random: () => number) {
   face.setAttribute("position", new BufferAttribute(new Float32Array([-1.6, 0, 0, 1.6, 0, 0, 1.6, 1.48, 0, 0, 2.72, 0, -1.6, 1.48, 0]), 3));
   face.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 0.6, 0.5, 1, 0, 0.6]), 2));
   face.setIndex([0, 1, 2, 0, 2, 4, 4, 2, 3]);
-  const house = new Mesh(face, new MeshBasicMaterial({ map: paint(512, 384, (c) => facade(c, random)), fog: false }));
+  const house = new Mesh(face, new MeshBasicMaterial({ map: paint(512, 384, (c) => facade(c, random)) }));
   house.position.set(0, 0, -4.47);
   scene.add(house);
   box(0, 0.72, -5.5, 3.2, 1.44, 2, "#f1ba8c");
@@ -387,6 +427,119 @@ function gardenFence(scene: Group) {
   }
 }
 
+function roseGate(scene: Group) {
+  const post = batch(scene, new BoxGeometry(), 22);
+  const rose = batch(scene, new IcosahedronGeometry(0.5), 136);
+  for (const s of [-1, 1]) {
+    for (const x of [1.32, 1.58]) post(s * x, 1.02, -4.76, 0.12, 2.1, 0.15, "#ffeab8");
+    for (let i = 0; i < 5; i++) post(s * 1.45, 0.24 + i * 0.39, -4.74, 0.46, 0.08, 0.084, "#d69451");
+    post(s * 0.8, 2.39, -4.76, 2.02, 0.21, 0.16, "#ffeab8", -s * 0.45);
+    for (let i = 0; i < 39; i++) {
+      const t = i / 38;
+      const x = s * (Math.min(1.46, 3 * t) + 0.13 * Math.sin(i * 1.8));
+      const y = t < 0.5 ? 2.73 - t * 1.5 : 4 * (1 - t);
+      rose(x, y, -4.61, 0.39, 0.24, 0.27, i % 3 ? "#4f8832" : "#7abe43", i);
+      if (i % 3 === 0) {
+        rose(x, y, -4.45, 0.21, 0.24, 0.23, i % 2 ? "#ff5069" : "#eb3058");
+        rose(x, y + 0.03, -4.36, 0.112, 0.12, 0.074, "#ffcc6c");
+      }
+    }
+  }
+}
+
+function waypoints(moon: Group, day: Group, random: () => number) {
+  const timber = batch(moon, new BoxGeometry(), 80);
+  const rock = batch(moon, new IcosahedronGeometry(0.5), 148);
+  for (let i = 0; i < 16; i++) {
+    timber(0, 0.028, bridge + (i - 7.5) * 0.25, 2.58, 0.064, 0.235, i % 2 ? "#be824f" : "#b07545");
+  }
+  for (const s of [-1, 1]) {
+    for (const offset of [-1.86, 0, 1.86]) {
+      timber(1.18 * s, 0.39, bridge + offset, 0.16, 0.78, 0.16, "#754438");
+      timber(1.18 * s, 0.76, bridge + offset, 0.2, 0.07, 0.2, "#f0b976");
+    }
+    for (const y of [0.24, 0.57]) timber(s * 1.18, y, bridge, 0.086, 0.095, 3.98, "#dd9b62");
+    for (let i = 0; i < 66; i++) {
+      const x = s * (1.4 + random() * 5.6),
+        z = bridge + 0.66 * Math.sin(x * 0.77) + (i % 2 ? 1 : -1) * (1.26 + random() * 0.43);
+      const size = 0.25 + random() * 0.43;
+      rock(x, 0.046, z, size, size * 0.66, size * 0.93, i % 3 ? "#4f7794" : "#8ca5a3", 0, i);
+    }
+  }
+  const halo = paint(64, 64, (c) => wash(c, 32, 32, 32, "#ff9b37"));
+  const lights = new InstancedMesh(new BoxGeometry(0.26, 0.34, 0.26), new MeshBasicMaterial({ color: 0xfff0a3 }), 5);
+  moon.add(lights);
+  const post = new Object3D();
+  for (const [i, [x, z]] of (
+    [
+      [-3.14, -3.1],
+      [-1.95, -12.78],
+      [3.6, -16.93],
+      [-3.23, -20.47],
+      [2.43, -23.48],
+    ] as const
+  ).entries()) {
+    timber(x, 0.66, z, 0.125, 1.32, 0.135, "#905646");
+    for (const y of [1.3, 1.72]) timber(x, y, z, 0.39, 0.09, 0.39, "#61353a");
+    timber(x, 1.82, z, 0.24, 0.14, 0.24, "#a76743");
+    post.position.set(x, 1.51, z);
+    post.updateMatrix();
+    lights.setMatrixAt(i, post.matrix);
+    const glow = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, opacity: 0.72, depthWrite: false }));
+    glow.position.set(x, 1.51, z + 0.18);
+    glow.scale.setScalar(1.65);
+    moon.add(glow);
+  }
+
+  const logs = batch(day, new BoxGeometry(), 6);
+  const leaves = batch(day, new IcosahedronGeometry(0.5), 540);
+  const trunks = batch(day, new CylinderGeometry(0.46, 0.5, 1, 12), 72);
+  for (const [x, z] of [
+    [-2.9, -1.7],
+    [2.55, -6.8],
+    [1.35, -11.4],
+    [-2.2, -17],
+    [-2.75, -21.5],
+    [3.31, -25],
+  ] as const) {
+    const h = 0.48 + random() * 0.44;
+    trunks(x, h / 2, z, 1.35, h, 1.35, "#794738");
+    for (let i = 0; i < 4; i++) trunks(x, h + 0.023 * i, z, 1.19 - 0.31 * i, 0.04, 1.19 - 0.31 * i, i % 2 ? "#c08450" : "#f6c480");
+    for (let i = 0; i < 14; i++) {
+      const dx = x + Math.sin(i * 1.7) * 0.93,
+        dz = z + Math.cos(i * 1.7) * 0.75;
+      const size = 0.35 + random() * 0.43;
+      leaves(dx, 0.09, dz, 0.32, size, 0.32, i % 3 ? "#66b046" : "#aac655", Math.sin(i) * 0.78);
+      if (i % 2 === 0) {
+        for (let k = 0; k < 4; k++)
+          leaves(
+            dx + Math.cos(k * 1.57) * 0.074,
+            size * 0.57 + Math.sin(k * 1.57) * 0.074,
+            dz,
+            0.125,
+            0.13,
+            0.122,
+            i % 3 ? "#ffe947" : "#ff8b87",
+          );
+        leaves(dx, size * 0.57, dz + 0.084, 0.09, 0.09, 0.09, "#b64c29");
+      }
+    }
+  }
+  for (const [x, z] of [
+    [3.48, -9.6],
+    [-3.36, -14.5],
+    [3.6, -22],
+  ] as const) {
+    for (let i = 0; i < 3; i++) {
+      const y = i === 2 ? 0.46 : 0.16;
+      const dx = x + (i === 2 ? 0 : i === 0 ? -0.17 : 0.17);
+      trunks(dx, y, z, 0.33, 2.36, 0.33, "#764838", 0, 0, Math.PI / 2);
+      trunks(dx, y, z + 1.183, 0.265, 0.04, 0.265, "#ffd080", 0, 0, Math.PI / 2);
+    }
+    for (const sign of [-1, 1]) logs(x + sign * 0.41, 0.31, z + 0.88, 0.072, 0.64, 0.08, "#8d5b41");
+  }
+}
+
 function gingerbread(scene: Group) {
   const sweet = batch(scene, new IcosahedronGeometry(0.5, 1), 250);
   const colors = ["#fc2659", "#7adffb", "#fca724", "#70e483", "#ba7bff"];
@@ -421,6 +574,10 @@ function gingerbread(scene: Group) {
       sweet(s * 2.77, i * 0.087, -4.57, 0.17, 0.17, 0.17, i % 2 ? "#fa174c" : "#fff8df");
     }
   }
+  for (let i = 0; i < 16; i++) {
+    const a = (2 * Math.PI * i) / 16;
+    sweet(Math.sin(a) * 0.33, 1.98 + Math.cos(a) * 0.33, -4.41, 0.16, 0.16, 0.14, i % 2 ? "#ff72b1" : "#fff7dd");
+  }
   const ripple = new RingGeometry(0.94, 1, 36);
   const knocks = [0, 0.39].map((delay) => {
     const ring = new Mesh(ripple, new MeshBasicMaterial({ color: 0xfff0a8, transparent: true, depthWrite: false }));
@@ -439,7 +596,7 @@ function gingerbread(scene: Group) {
   };
 }
 
-function undergrowth(scene: Scene, random: () => number) {
+function undergrowth(scene: Group, random: () => number, long = false) {
   const blade = new BufferGeometry();
   blade.setAttribute(
     "position",
@@ -451,8 +608,8 @@ function undergrowth(scene: Scene, random: () => number) {
   const bud = batch(scene, new IcosahedronGeometry(0.5), 1500);
   for (let i = 0; i < 450; i++) {
     const x = random() * 15 - 7.5;
-    const z = random() * 10 - 6;
-    if (Math.abs(x) < 3.95 && (z < 0.7 || x < 1.6)) continue;
+    const z = 4 - random() * (long ? 31 : 10);
+    if (long ? Math.abs(x) < 3.85 || Math.abs(z - bridge) < 2 : Math.abs(x) < 3.95 && (z < 0.7 || x < 1.6)) continue;
     const h = random() * 0.43 + 0.17;
     const hue = ["#4ca893", "#358d90", "#79baa3", "#26748a", "#438575"][i % 5]!;
     for (let k = 0; k < 7; k++) leaf(x, 0, z, h * 0.44, h * (0.5 + random()), h * random(), hue, 0, k * 0.9 + i);
@@ -465,14 +622,25 @@ function undergrowth(scene: Scene, random: () => number) {
       }
     }
   }
-  for (const [x, z, r] of [
-    [-1.6, -1.7, 1.1],
-    [1.05, 1, 0.94],
-    [-3.4, 2.95, 1.32],
-    [3.75, -1.55, 0.89],
-    [-2.2, -4.11, 0.97],
-    [2.5, -4.5, 1.05],
-  ] as const) {
+  const clusters: [number, number, number][] = long
+    ? [
+        [-3.23, 1.97, 1.08],
+        [3.77, -2.62, 1.12],
+        [-3.14, -5.7, 0.94],
+        [3.92, -12.15, 1.1],
+        [-3.58, -17.35, 1.26],
+        [3.1, -19.35, 0.98],
+        [-2.83, -23.9, 1.12],
+      ]
+    : [
+        [-1.6, -1.7, 1.1],
+        [1.05, 1, 0.94],
+        [-3.4, 2.95, 1.32],
+        [3.75, -1.55, 0.89],
+        [-2.2, -4.11, 0.97],
+        [2.5, -4.5, 1.05],
+      ];
+  for (const [x, z, r] of clusters) {
     for (let i = 0; i < 30; i++) {
       const dx = x + (random() - 0.5) * 1.13;
       const dz = z + (random() - 0.5) * 0.62;
@@ -495,7 +663,7 @@ function undergrowth(scene: Scene, random: () => number) {
   }
 }
 
-function atmosphere(scene: Scene, home: Group, random: () => number) {
+function atmosphere(scene: Group, home: Group, random: () => number) {
   const haze = paint(64, 64, (c) => wash(c, 32, 32, 32, "#ffffff"));
   const smoke = Array.from({ length: 6 }, () => {
     const puff = new Sprite(new SpriteMaterial({ map: haze, color: 0xffe6da, transparent: true, depthWrite: false }));
@@ -594,42 +762,63 @@ export function createForest(scene: Scene) {
   const trees = new InstancedMesh(
     new PlaneGeometry(1, 1),
     new MeshBasicMaterial({ map: branches.map, alphaTest: 0.45, side: DoubleSide }),
-    30,
+    60,
   );
   const tree = new Object3D();
+  const treeline = new InstancedMesh(trees.geometry, trees.material, 8);
+  scene.add(trees, treeline);
   trees.count = 0;
-  for (const sign of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      const z = 4 - i * 1.12;
-      const x = sign * (i === 0 ? 4.45 : i > 9 ? (sign > 0 ? 1.4 : 2.45) + (i - 10) * 5.5 : 5.25 + random() * 0.8 + (i % 2) * 2.1);
-      const height = i === 10 && sign > 0 ? 3.5 : i > 9 ? 5.4 : 5.4 + random() * 1.8;
-      tree.position.set(x, height / 2 - 0.04, z);
-      tree.scale.set(height * 0.67, height, 1);
-      tree.rotation.y = sign > 0 ? Math.PI - 0.46 : 0.48;
-      tree.updateMatrix();
-      trees.setMatrixAt(trees.count++, tree.matrix);
-      trees.setColorAt(trees.count - 1, new Color().setScalar(0.52 + random() * 0.8));
+  treeline.count = 0;
+  function plant(row: InstancedMesh, x: number, z: number, h: number, angle: number, shade: number) {
+    tree.position.set(x, h * 0.5 - 0.04, z);
+    tree.scale.set(h * 0.67, h, 1);
+    tree.rotation.y = angle;
+    tree.updateMatrix();
+    row.setMatrixAt(row.count, tree.matrix);
+    row.setColorAt(row.count++, new Color().setScalar(shade));
+  }
+  for (let i = 0; i < 30; i++) {
+    for (const sign of [-1, 1]) {
+      const x = sign * (i === 0 ? 4.66 : 5.25 + random() * 0.8 + (i % 2) * 1.3);
+      plant(trees, x, 4 - i * 1.12, 5.25 + random() * 2.2, sign > 0 ? Math.PI - 0.46 : 0.48, 0.52 + random() * 0.8);
     }
   }
-  scene.add(trees);
-  for (const x of [-4.3, -2.8, -1.7, 1.9, 3.1, 4.7]) {
-    const height = 4 + random() * 2;
-    tree.position.set(x, height / 2 - 0.035, -6.3 - random() * 2.2);
-    tree.rotation.y = random() - 0.5;
-    tree.scale.set(height * 0.6, height, 1);
-    tree.updateMatrix();
-    trees.setMatrixAt(trees.count, tree.matrix);
-    trees.setColorAt(trees.count++, new Color("#d0eeea"));
+  // Include the whole route before the garden reduces the instance count.
+  trees.computeBoundingSphere();
+  for (const x of [-5.7, -4.3, -2.8, -1.7, 1.9, 3.1, 4.7, 5.9]) {
+    plant(treeline, x, -6.3 - random() * 2.2, 4 + random() * 2, random() - 0.5, 0.84);
   }
   const home = new Group();
   const fence = new Group();
   const frosting = new Group();
-  scene.add(home, fence, frosting);
+  const moon = new Group(),
+    day = new Group(),
+    foliage = new Group(),
+    flies = new Group();
+  scene.add(home, fence, frosting, moon, day, foliage, flies);
+  waypoints(moon, day, random);
   cottage(home, random);
+  const walls = home.children.filter((piece) => piece instanceof Mesh);
   gardenFence(fence);
+  roseGate(fence);
   const knock = gingerbread(frosting);
-  undergrowth(scene, random);
-  const update = atmosphere(scene, home, random);
+  undergrowth(foliage, random);
+  const animate = atmosphere(flies, home, random);
+  const thicket = new Group();
+  undergrowth(thicket, random, true);
+  scene.add(thicket);
+  function update(dt: number, offset: number) {
+    flies.position.z = offset;
+    sky.position.z = offset - 9.98;
+    // Reveal the whole facade together once the moving backdrop has passed the windows.
+    const warmth = current === 1 ? Math.max(0, Math.min(1, -offset - 15.65)) : 1;
+    home.visible = current === 3 || (current === 1 && warmth > 0);
+    for (const wall of walls) {
+      wall.material.transparent = warmth < 1;
+      wall.material.opacity = warmth;
+    }
+    animate(dt);
+  }
   let current: Chapter | undefined;
   function show(chapter: Chapter) {
     if (current === chapter) return;
@@ -640,10 +829,21 @@ export function createForest(scene: Scene) {
     ambient.color.set(chapter === 1 ? "#c6e8ff" : "#fff7ed");
     ambient.groundColor.set(chapter === 0 ? "#ffe09b" : "#bc7e9b");
     moonlight.color.set(["#fff0c9", "#e0f4ff", "#cff5ef", "#ffe5da"][chapter]!);
-    home.visible = chapter !== 2;
+    const long = chapter === 1 || chapter === 2;
+    home.visible = chapter === 3;
+    home.scale.x = chapter === 3 ? 1.19 : 1;
+    frosting.scale.x = home.scale.x;
+    home.position.z = chapter === 1 ? -journey : 0;
     fence.visible = chapter === 0;
     frosting.visible = chapter === 3;
-    trees.count = chapter === 2 ? 30 : 24;
+    moon.visible = chapter === 1;
+    day.visible = chapter === 2;
+    thicket.visible = long;
+    foliage.visible = !long;
+    treeline.position.z = long ? -journey : 0;
+    ground.scale.y = long ? (20 + journey) / 20 : 1;
+    ground.position.z = long ? -journey * 0.5 : 0;
+    trees.count = long ? 60 : 24;
     distance.redraw(chapter);
     clearing.redraw(chapter);
     branches.redraw(chapter);

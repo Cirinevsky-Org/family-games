@@ -1,3 +1,4 @@
+import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import engines from "../assets/lokomotive.webp";
 import wagons from "../assets/vagoni.webp";
@@ -40,6 +41,7 @@ function control(id: string, label: string, key: Icon) {
   return `<button class="tool" aria-label="${label}" id="${id}" title="${label}">${icon(key)}</button>`;
 }
 function updateTools() {
+  const selected = tools.contains(document.activeElement) && document.activeElement?.id;
   tools.innerHTML =
     control("music", musicOn() ? "Isključi glazbu" : "Uključi glazbu", musicOn() ? "music" : "quiet") +
     control("sound", audioOn() ? "Isključi zvuk" : "Uključi zvuk", audioOn() ? "audio" : "mute") +
@@ -66,6 +68,7 @@ function updateTools() {
         btn("full").hidden = true;
       }
     };
+  if (selected) focus(selected);
 }
 function resize() {
   const short = Math.min(innerWidth, innerHeight),
@@ -195,6 +198,7 @@ async function start(level: number) {
       '<div class="panel"><h2>Vlak se nije učitao</h2><p>Provjeri podržava li preglednik WebGL.</p><button class="gold" id="again">Pokušaj ponovno</button><button class="navy" id="return">Natrag</button></div>';
     btn("again").onclick = () => void start(level);
     btn("return").onclick = selectLevel;
+    focus("again");
     return;
   }
   page = "play";
@@ -271,11 +275,16 @@ function refresh(t: Trip) {
   const motion = t.phase === "run";
   const action = motion ? "Stani" : "Kreni";
   const driveButton = btn("drive");
+  const driveWasVisible = !driveButton.hidden;
+  const controllingTrain = document.activeElement === document.body || el("buttons").contains(document.activeElement);
+  const lostJunction = document.activeElement === btn("junction") && !switching;
   setContent("drive", icon(motion ? "stop" : "play") + action);
   driveButton.className = (motion ? "red" : "green") + (highlighted ? " ready" : "");
   driveButton.hidden = !t.active;
   btn("junction").hidden = !switching;
   el("service").hidden = t.active || t.phase === "waiting";
+  if (controllingTrain && driveWasVisible && t.phase === "waiting") focus("horn");
+  else if (controllingTrain && t.active && (!driveWasVisible || lostJunction)) focus("drive");
   let hint = "";
   if (cow) {
     hint = cow.leaving ? "Krava se miče…" : "Krava na pruzi! Potrubi!";
@@ -357,7 +366,7 @@ function resume() {
   el("buttons").hidden = false;
   for (const node of screen.querySelectorAll<HTMLElement>("#buttons,#pause,#target")) node.inert = false;
   playMusic(true);
-  focus("drive");
+  focus(trip?.active ? "drive" : "horn");
   last = 0;
   timer = requestAnimationFrame(frame);
 }
@@ -399,28 +408,6 @@ window.addEventListener("pagehide", () => {
   silence();
   playMusic(false);
 });
-function navigate(dx: number, dy: number) {
-  const from = document.activeElement?.getBoundingClientRect();
-  if (!from) return;
-  let best: HTMLButtonElement | undefined,
-    cost = Infinity;
-  const root = paused || page === "finish" ? el("modal") : stage;
-  for (const node of root.querySelectorAll<HTMLButtonElement>("button")) {
-    if (node.disabled || node.closest("[inert]") || !node.getClientRects().length) continue;
-    const box = node.getBoundingClientRect();
-    let x = box.x + box.width / 2 - from.x - from.width / 2,
-      y = box.y + box.height / 2 - from.y - from.height / 2;
-    if (stage.classList.contains("portrait")) [x, y] = [y, -x];
-    const ahead = dx * x + dy * y;
-    if (ahead < 4) continue;
-    const score = ahead + 2.7 * Math.abs(x * dy - y * dx);
-    if (score < cost) {
-      best = node;
-      cost = score;
-    }
-  }
-  best?.focus();
-}
 window.addEventListener("keydown", (e) => {
   stage.classList.add("keys");
   const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
@@ -431,10 +418,7 @@ window.addEventListener("keydown", (e) => {
     s = keyboard.wasPressed("KeyS"),
     h = keyboard.wasPressed("KeyH"),
     p = keyboard.wasPressed("KeyP");
-  if (e.repeat) {
-    if (e.code === "Enter" || e.code === "Space") e.preventDefault();
-    return;
-  }
+  if (e.repeat) return;
   if (esc) {
     e.preventDefault();
     leave();
@@ -452,10 +436,11 @@ window.addEventListener("keydown", (e) => {
     }
     if (space || (enter && !(document.activeElement instanceof HTMLButtonElement))) {
       e.preventDefault();
-      drive();
+      if (enter && trip?.phase === "waiting") honk();
+      else drive();
       return;
     }
-    if ((s || dx) && !btn("junction").hidden) {
+    if ((s || (dx && document.activeElement === btn("drive"))) && !btn("junction").hidden) {
       e.preventDefault();
       change();
       focus("drive");
@@ -464,7 +449,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (dx || dy) {
     e.preventDefault();
-    navigate(dx, dy);
+    navigateFocus(paused || page === "finish" ? el("modal") : stage, dx, dy, stage.classList.contains("portrait"));
   }
 });
 choose(false);

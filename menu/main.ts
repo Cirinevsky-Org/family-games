@@ -1,3 +1,5 @@
+import { navigateFocus } from "#shared/input/focus";
+import { createKeyboard } from "#shared/input/keyboard";
 import { siteVersion } from "#shared/ui/version";
 import "./menu.css";
 
@@ -69,3 +71,13 @@ for (const game of games) {
   item.append(link);
   list.append(item);
 }
+
+const keyboard = createKeyboard();
+list.querySelector("a")?.focus({ preventScroll: true });
+window.addEventListener("keydown", (event) => {
+  const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
+  const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
+  if (!dx && !dy) return;
+  event.preventDefault();
+  navigateFocus(list, dx, dy);
+});

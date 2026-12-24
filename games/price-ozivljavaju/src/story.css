@@ -219,6 +219,27 @@ h1::after {
   content: " ▾";
   color: #ffdc81;
 }
+#chapter svg {
+  display: inline-block;
+  background: ivory;
+  border-radius: 50%;
+  margin-right: 0.4em;
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: middle;
+  font-size: 1.28em;
+}
+#music[aria-pressed="false"]::after {
+  content: "";
+  width: 75%;
+  height: 2px;
+  background: currentColor;
+  position: absolute;
+  transform: rotate(45deg);
+}
+#music {
+  position: relative;
+}
 #contents {
   position: absolute;
   background: radial-gradient(ellipse at top, #163c56, #091726);
@@ -432,8 +453,8 @@ svg {
   }
   #chapter {
     font-size: min(4vw, 2.85dvh);
-    max-width: 51%;
-    left: 46%;
+    max-width: 44%;
+    left: 38%;
   }
   #contents {
     padding: 3vh 4vw;

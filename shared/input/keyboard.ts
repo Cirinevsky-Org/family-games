@@ -7,16 +7,25 @@ export interface Keyboard {
   wasPressed(code: string): boolean;
 }
 
+// Some TV remotes only supply key for their arrows and OK button.
+function physicalCode({ code, key }: KeyboardEvent) {
+  if (code && code !== "Unidentified") return code;
+  return ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter"].includes(key) ? key : "";
+}
+
 export function createKeyboard(target: Window = window): Keyboard {
   const pressed = new Set<string>();
   const pressedSinceLastCheck = new Set<string>();
 
   target.addEventListener("keydown", (event) => {
-    pressed.add(event.code);
+    const code = physicalCode(event);
+    if (!code) return;
+    pressed.add(code);
 
-    if (!event.repeat) pressedSinceLastCheck.add(event.code);
+    if (!event.repeat) pressedSinceLastCheck.add(code);
+    else if (code === "Enter" || code === "Space" || code.startsWith("Arrow")) event.preventDefault();
   });
-  target.addEventListener("keyup", (event) => pressed.delete(event.code));
+  target.addEventListener("keyup", (event) => pressed.delete(physicalCode(event)));
   target.addEventListener("blur", () => {
     pressed.clear();
     pressedSinceLastCheck.clear();

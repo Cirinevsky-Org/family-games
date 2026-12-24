@@ -1,6 +1,9 @@
 import { createKeyboard } from "#shared/input/keyboard";
+import { navigateFocus } from "#shared/input/focus";
+import { createSound } from "./sound";
 import { createStage } from "#shared/engine/stage";
 import { createAdventure } from "./adventure";
+import { candyArt } from "./candyArt";
 import { createBook } from "./popUp";
 import { createEscape } from "./escape";
 import { createNarration, hasNarration } from "./narration";
@@ -14,6 +17,8 @@ const view = element("view");
 const action = button("action");
 const book = button("book");
 const back = button("back");
+const music = button("music");
+const sound = createSound();
 const voice = button("voice");
 const expand = button("expand");
 const guide = button("guide");
@@ -28,6 +33,7 @@ const icons = {
   star: "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z",
   sound: "M3 9h4l5-5v16l-5-5H3z M16 9q3 3 0 6M19 6q6 6 0 12",
   mute: "M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6",
+  music: "M9 17V6l11-3v11M9 10l11-3M9 17a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0M20 14a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
   exit: "M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3",
 };
@@ -50,6 +56,8 @@ const finalChapter = pages.length - 1;
 type Page = "shelf" | "book" | "trail" | "ending";
 let page: Page = "shelf";
 let current = 0;
+let passage = 0;
+let progress = 0;
 let muted = false;
 let game: ReturnType<typeof createGame> | undefined;
 let chapterButtons: HTMLButtonElement[] = [];
@@ -73,6 +81,8 @@ function remember() {
 }
 const narrator = createNarration(
   (index) => {
+    passage = index;
+    if (current === 1 && index === 1) sound.effect("wood");
     words.textContent = pages[current]!.lines[index]!;
     passageButtons.forEach((button, i) => button.setAttribute("aria-current", String(index === i)));
   },
@@ -81,27 +91,43 @@ const narrator = createNarration(
     element("message").hidden = false;
     window.setTimeout(() => (element("message").hidden = true), 3000);
   },
+  sound.balance,
 );
 
 function setVoice() {
-  icon(voice, muted ? "mute" : "sound", muted ? "Uključi čitanje" : "Isključi čitanje");
+  icon(voice, muted ? "mute" : "sound", muted ? "Uključi zvuk" : "Isključi zvuk");
   voice.setAttribute("aria-pressed", String(!muted));
 }
 voice.onclick = () => {
   muted = !muted;
   setVoice();
   narrator.setMuted(muted);
+  suspend();
   if (!muted && page !== "shelf") {
-    if (page === "trail") narrator.instruct(current);
+    if (page === "trail") narrator.instruct(current, progress);
     else narrator.read(current);
   }
   focusPrimary();
 };
+function showMusic(on: boolean) {
+  icon(music, "music", on ? "Isključi glazbu" : "Uključi glazbu");
+  music.setAttribute("aria-pressed", String(on));
+}
+showMusic(true);
+music.onclick = () => {
+  showMusic(sound.toggleMusic());
+  focusPrimary();
+};
 function suspend() {
-  narrator.suspend(document.hidden || contents.open);
+  const paused = document.hidden || contents.open;
+  narrator.suspend(paused);
+  sound.enable(!paused && !muted && page !== "shelf");
 }
 document.addEventListener("visibilitychange", suspend);
-window.addEventListener("pagehide", () => narrator.suspend(true));
+window.addEventListener("pagehide", () => {
+  narrator.suspend(true);
+  sound.enable(false);
+});
 window.addEventListener("pageshow", suspend);
 
 function resizeIcon() {
@@ -124,10 +150,27 @@ if (document.fullscreenEnabled) {
 
 const pebbles = element("pebbles");
 function countSteps(count: number) {
+  progress = count;
   const data = pages[current]!;
   Array.from(pebbles.children).forEach((stone, i) => stone.classList.toggle("lit", i < count));
   pebbles.setAttribute("aria-label", "Napredak: " + count + " / " + data.goal);
-  chapters.textContent = count === data.goal && data.finish ? data.finish : data.hint!;
+  const prompt =
+    count === data.goal && current === 0
+      ? pages[1]!.action
+      : count === data.goal && data.finish
+        ? data.finish
+        : (data.nextHints?.[count - 1] ?? data.hint!);
+  chapters.textContent = prompt;
+  if (data.nextHints && count < data.goal) {
+    const [color, path] = candyArt[count]!;
+    const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    badge.setAttribute("viewBox", "-52 -52 104 104");
+    badge.setAttribute("aria-hidden", "true");
+    badge.innerHTML = `<path fill="${color}" d="${path}"/>`;
+    chapters.prepend(badge);
+  }
+  chapters.setAttribute("aria-label", prompt + " Odaberi poglavlje");
+  view.setAttribute("aria-label", prompt);
   narrator.progress(current, count);
 }
 
@@ -148,6 +191,7 @@ function shelf() {
   element("ribbon").textContent = resume ? "Nastavi · " + (resume + 1) + " / " + pages.length : "Otvori knjigu";
   book.setAttribute("aria-label", resume ? "Nastavi priču Ivica i Marica" : "Otvori knjigu Ivica i Marica");
   narrator.stop();
+  sound.enable(false);
   focusPrimary();
 }
 
@@ -180,6 +224,7 @@ function readChapter(chapter: number) {
   icon(action, end ? "replay" : "play", data.action, true);
   icon(back, "books", "Vrati se na policu");
   focusPrimary();
+  suspend();
   narrator.read(chapter);
 }
 
@@ -248,7 +293,7 @@ function createGame() {
     stage.style.setProperty("--glow", String(fade));
     openingTime = reduced.matches ? 1 : 0;
     frameBook();
-    drawBook(0, openingTime, chapter);
+    drawBook(0, openingTime, chapter, 0);
     readChapter(chapter);
   }
   function finish() {
@@ -260,11 +305,11 @@ function createGame() {
     const data = pages[current]!;
     pebbles.replaceChildren(...Array.from({ length: data.goal }, () => document.createElement("i")));
     if (current === 4 || current === 5) {
-      escape ??= createEscape(keyboard, renderer.domElement, countSteps, finish);
+      escape ??= createEscape(keyboard, renderer.domElement, countSteps, finish, sound.effect);
       activity = escape;
       escape.reset(current);
     } else if (current === 0 || current === 1 || current === 2 || current === 3) {
-      forest ??= createAdventure(keyboard, renderer.domElement, countSteps, finish);
+      forest ??= createAdventure(keyboard, renderer.domElement, countSteps, finish, sound.effect);
       activity = forest;
       forest.reset(current);
     } else return;
@@ -281,13 +326,11 @@ function createGame() {
     element("story").hidden = true;
     element("path").hidden = false;
     view.inert = false;
-    view.setAttribute("aria-label", pages[current]!.hint!);
-    chapters.setAttribute("aria-label", pages[current]!.hint! + " Odaberi poglavlje");
     focusPrimary();
     activity?.update(0);
   }
-  view.addEventListener("pointerdown", (e) => {
-    if (page === "trail" && e.isPrimary && e.button === 0) {
+  view.addEventListener("click", (e) => {
+    if (page === "trail" && e.button === 0) {
       focusPrimary();
       activity?.point(e.clientX, e.clientY);
     }
@@ -311,9 +354,7 @@ function createGame() {
         moveChoice();
         return;
       }
-      if (page !== "trail" || current < 4) {
-        for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) keyboard.wasPressed(key);
-      }
+
       if (page === "shelf") return;
       if (exit) return shelf();
       narrator.tick(dt);
@@ -322,12 +363,13 @@ function createGame() {
         stage.style.setProperty("--glow", String(fade));
       }
       if (page === "trail" && activity) {
-        if ((enterKey || space) && document.activeElement === view) activity.guide();
-        activity.update(dt);
+        const controls = document.activeElement === view;
+        activity.update(dt, controls);
+        if (controls && (enterKey || space) && page === "trail") activity.confirm();
         return;
       }
       openingTime = Math.min(1, openingTime + dt * 0.75);
-      drawBook(dt, openingTime, current);
+      drawBook(dt, openingTime, current, passage);
       if (zoom > 0) {
         zoom = reduced.matches ? 1 : Math.min(1, zoom + dt * 1.5);
         frameBook();
@@ -344,6 +386,21 @@ function createGame() {
   return { open, enter };
 }
 
+window.addEventListener("keydown", (event) => {
+  if (contents.open) keyboard.wasPressed("Escape");
+  if (document.activeElement !== view) {
+    keyboard.wasPressed("Enter");
+    keyboard.wasPressed("Space");
+  }
+  if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+  if (!event.key.startsWith("Arrow")) return;
+  event.preventDefault();
+  if (contents.open || (page === "trail" && document.activeElement === view)) return;
+  const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
+  const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
+  if (dx || dy) navigateFocus(stage, dx, dy);
+});
+
 book.onclick = () => {
   try {
     game ??= createGame();
@@ -352,7 +409,10 @@ book.onclick = () => {
   } catch (error) {
     console.error(error);
     element("message").hidden = false;
-    element("message").textContent = "Za ovu igru potreban je preglednik s podrškom za WebGL 2.";
+    element("message").textContent =
+      error instanceof Error && /webgl context/i.test(error.message)
+        ? "Nije moguće pokrenuti WebGL 2. Pokušaj ponovno."
+        : "Knjiga se nije otvorila. Osvježi stranicu i pokušaj ponovno.";
   }
 };
 back.onclick = () => {

@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CatmullRomCurve3,
   CircleGeometry,
   Color,
   CylinderGeometry,
@@ -18,6 +19,7 @@ import {
   Shape,
   SphereGeometry,
   TorusGeometry,
+  TubeGeometry,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -234,13 +236,10 @@ function makeKeys(parent: Group) {
   });
 }
 
-const route = [
-  new Vector3(-2.111, 0, 1.366),
-  new Vector3(-1.26, 0, -0.61),
-  new Vector3(0, 0, 1.25),
-  new Vector3(1.34, 0, -0.59),
-  new Vector3(1.912, 0, 1.366),
-];
+const start = new Vector3(-2.09, 0, 1.27);
+const landing = new Vector3(1.74, 0, 1.14);
+const pairs = [-1.01, 0.27, 1.55].map((x) => [new Vector3(x, 0, -1.52), new Vector3(x, 0, 1.94)]);
+const flowerOrder = [0, 1, 0, 1, 0, 1];
 
 function river(parent: Group) {
   const banks = new Pieces();
@@ -317,7 +316,7 @@ function river(parent: Group) {
   }
   water.make(parent, bright);
   banks.make(parent);
-  const pads = route.slice(1, 4).map((position, index) => {
+  const pads = [0, 1].map((index) => {
     const pad = new Pieces();
     pad.add(0x0b7056, 0, 0, 0, new CylinderGeometry(0.56, 0.59, 0.064, 28, 1, false, 0.66, tau - 0.42));
     pad.add(0x85cb3c, 0, 0.041, 0, new CylinderGeometry(0.526, 0.55, 0.031, 28, 1, false, 0.66, tau - 0.42));
@@ -326,53 +325,56 @@ function river(parent: Group) {
       pad.add(0xbde354, 0, 0.06, 0, new BoxGeometry(0.02, 0.009, 0.43).translate(0, 0, 0.215).rotateY(a));
     }
     const lily = pad.make(parent);
-    lily.position.copy(position);
     lily.rotation.y = index * 2.1;
-    const flower = new Pieces();
-    for (let i = 0; i < 10; i++) {
-      const a = (i * tau) / 10;
-      flower.add(
-        i % 2 ? 0xff658e : 0xffc7cf,
-        0,
-        0,
-        0,
-        ball.clone().scale(0.087, 0.063, 0.172).rotateX(-0.57).translate(0, 0.13, 0.14).rotateY(a),
-      );
-    }
-    flower.oval(0xffbf25, 0, 0.173, 0, 0.132, 0.104, 0.132);
-    const blossom = flower.make(parent);
-    blossom.position.copy(position);
-    return { lily, blossom };
+    return lily;
   });
-  return { pads, reeds: reeds.make(parent), ripples: ripples.make(parent, bright) };
+  const flower = new Pieces();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * tau) / 10;
+    flower.add(
+      i % 2 ? 0xff658e : 0xffc7cf,
+      0,
+      0,
+      0,
+      ball.clone().scale(0.087, 0.063, 0.172).rotateX(-0.57).translate(0, 0.13, 0.14).rotateY(a),
+    );
+  }
+  flower.oval(0xffbf25, 0, 0.173, 0, 0.132, 0.104, 0.132);
+  return { pads, blossom: flower.make(parent), reeds: reeds.make(parent), ripples: ripples.make(parent, bright) };
 }
 
-function makeDuck(parent: Group) {
+function makeSwan(parent: Group) {
   const bird = new Group();
   parent.add(bird);
-  const white = 0xfff9e3;
+  const white = 0xfffefd;
   const body = new Pieces();
   body.oval(white, 0, 0.257, 0, 0.72, 0.34, 0.417);
-  body.oval(white, -0.515, 0.388, 0, 0.37, 0.157, 0.273, -0.48);
-  body.oval(white, 0.51, 0.545, 0, 0.215, 0.385, 0.215, -0.28);
+  body.oval(white, -0.515, 0.388, 0, 0.39, 0.157, 0.273, -0.48);
+  body.oval(white, 0.475, 0.46, 0, 0.229, 0.318, 0.212, -0.45);
+  const neck = new CatmullRomCurve3([
+    new Vector3(0.52, 0.49, 0),
+    new Vector3(0.64, 0.76, 0),
+    new Vector3(0.52, 1.12, 0),
+    new Vector3(0.56, 1.36, 0),
+    new Vector3(0.702, 1.47, 0),
+  ]);
+  body.add(white, 0, 0, 0, new TubeGeometry(neck, 14, 0.117, 10));
   for (const side of [-1, 1]) {
-    body.oval(0xede7d2, -0.122, 0.35, side * 0.3, 0.484, 0.22, 0.168, -0.19);
-    for (let i = 0; i < 3; i++)
-      body.oval(white, -0.21 + 0.068 * i, 0.46 - 0.079 * i, side * 0.381, 0.402 - i * 0.053, 0.103, 0.103, -0.242);
+    body.oval(0xdce9fa, -0.122, 0.35, side * 0.3, 0.484, 0.22, 0.168, -0.19);
+    for (let i = 0; i < 4; i++)
+      body.oval(white, -0.27 + 0.062 * i, 0.535 - 0.079 * i, side * 0.381, 0.45 - i * 0.046, 0.103, 0.103, -0.5 + i * 0.12);
   }
   body.make(bird);
   const head = new Pieces();
-  head.oval(white, 0, 0.08, 0, 0.318, 0.328, 0.316);
-  head.oval(white, -0.136, 0.33, 0, 0.07, 0.173, 0.076, 0.64);
-  head.oval(0xed660c, 0.32, -0.013, 0, 0.197, 0.06, 0.157);
-  head.oval(0xffaa1a, 0.309, 0.027, 0, 0.224, 0.076, 0.173);
+  head.oval(white, 0, 0, 0, 0.229, 0.207, 0.195);
+  head.oval(0x282034, 0.184, -0.012, 0, 0.081, 0.116, 0.135, -0.27);
+  head.oval(0xff7617, 0.326, -0.089, 0, 0.151, 0.068, 0.098, -0.37);
   for (const side of [-1, 1]) {
-    head.oval(0x302032, 0.088, 0.13, side * 0.297, 0.048, 0.064, 0.024);
-    head.oval(0xffffff, 0.108, 0.15, side * 0.317, 0.014, 0.017, 0.009);
-    head.oval(0xf79c80, -0.054, 0.01, side * 0.295, 0.069, 0.035, 0.018);
+    head.oval(0x221d30, 0.074, 0.018, side * 0.176, 0.046, 0.053, 0.024);
+    head.oval(0xffffff, 0.087, 0.033, side * 0.196, 0.013, 0.015, 0.009);
   }
   const face = head.make(bird);
-  face.position.set(0.566, 0.759, 0);
+  face.position.set(0.716, 1.46, 0);
   const wake = new Pieces();
   wake.oval(0x10768c, 0, 0.013, 0, 0.775, 0.019, 0.418);
   for (let i = 0; i < 2; i++)
@@ -387,13 +389,16 @@ function kitchenGame(parent: Group) {
 }
 
 function riverGame(parent: Group) {
-  const ring = new Mesh(new TorusGeometry(0.64, 0.042, 6, 40), new MeshBasicMaterial({ color: 0xfff57a }));
-  ring.rotation.x = Math.PI / 2;
-  parent.add(ring);
-  return { ring, ...river(parent), ...makeDuck(parent) };
+  return { ...river(parent), ...makeSwan(parent) };
 }
 
-export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCount: (count: number) => void, finish: () => void) {
+export function createEscape(
+  keyboard: Keyboard,
+  canvas: HTMLCanvasElement,
+  onCount: (count: number) => void,
+  finish: () => void,
+  effect: (name: "unlock" | "wrong" | "water") => void,
+) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(38, 16 / 9, 0.1, 44);
   const room = new Group();
@@ -403,7 +408,8 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
   const sun = new DirectionalLight(0xffe6b6, 2.08);
   sun.position.set(-4, 7, 4);
   const sky = new HemisphereLight(0xfff8ec, 0xe59a75, 1.94);
-  scene.add(room, shore, sun, sky, boy.root, girl.root);
+  const ring = new Mesh(new TorusGeometry(0.64, 0.042, 6, 40), new MeshBasicMaterial());
+  scene.add(room, shore, sun, sky, boy.root, girl.root, ring);
   const glint = new Pieces(bud);
   for (let i = 0; i < 8; i++) {
     const a = (i * tau) / 8;
@@ -420,13 +426,16 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
   let time = 0;
   let waiting = 0;
   let wrong = -1;
+  let choice = -1;
+  let guidedAt = Infinity;
   let elapsed = 0;
   let animating = false;
   let finished = false;
 
   function reset(chapter: 4 | 5) {
     count = time = waiting = elapsed = 0;
-    wrong = -1;
+    wrong = choice = -1;
+    guidedAt = Infinity;
     finished = animating = false;
     room.visible = chapter === 4;
     shore.visible = !room.visible;
@@ -450,20 +459,50 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
     onCount(0);
   }
 
-  function attempt(choice: number) {
-    if (finished || animating) return;
+  function answer() {
+    return (room.visible ? lockOrder : flowerOrder)[count]!;
+  }
+
+  function position(index: number) {
+    return room.visible ? locks!.keys[index]!.key.position : pairs[count % 3]![index]!;
+  }
+
+  function select(index: number) {
+    choice = index;
+    wrong = -1;
     waiting = 0;
-    if (room.visible && choice !== lockOrder[count]) {
-      wrong = choice;
+  }
+
+  function confirm() {
+    if (finished || animating) return;
+    if (choice < 0) {
+      waiting = 4;
       return;
     }
-    wrong = -1;
+    waiting = 0;
+    if (choice !== answer()) {
+      wrong = choice;
+      effect("wrong");
+      return;
+    }
+    effect(room.visible ? "unlock" : "water");
+    wrong = choice = -1;
+    guidedAt = Infinity;
     elapsed = 0;
     animating = true;
   }
 
   function guide() {
-    attempt(lockOrder[count] ?? -1);
+    if (finished || animating) return;
+    if (guidedAt === Infinity) guidedAt = time;
+    else if (time - guidedAt >= 1.2) {
+      select(answer());
+      confirm();
+    }
+  }
+
+  function hint() {
+    return !animating && (waiting >= 4 || guidedAt !== Infinity || wrong >= 0);
   }
 
   function point(x: number, y: number) {
@@ -475,20 +514,22 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
       const dy = y - rect.top - ((1 - projected.y) * rect.height) / 2;
       return Math.hypot(dx, dy);
     }
-    if (room.visible && locks) {
-      let closest = Math.max(26, rect.height * 0.18);
-      let chosen = -1;
-      locks.keys.forEach(({ key }, i) => {
-        const d = distance(key.position);
-        if (key.visible && d < closest) {
-          closest = d;
-          chosen = i;
-        }
-      });
-      if (chosen >= 0) attempt(chosen);
-      else waiting = 4;
-    } else if (distance(route[(count % 3) + 1]!) < Math.max(31, rect.height * 0.118)) guide();
-    else waiting = 4;
+    let closest = Math.max(26, rect.height * (room.visible ? 0.18 : 0.118));
+    let chosen = -1;
+    for (let i = 0; i < (room.visible ? 3 : 2); i++) {
+      if (room.visible && lockOrder.indexOf(i) < count) continue;
+      const d = distance(position(i));
+      if (d < closest) {
+        closest = d;
+        chosen = i;
+      }
+    }
+    if (chosen < 0) {
+      waiting = 4;
+      return;
+    }
+    select(chosen);
+    confirm();
   }
 
   function completed() {
@@ -513,20 +554,20 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
     keys.forEach(({ key, padlock }, i) => {
       const active = lockOrder[count] === i;
       const flight = active ? turn : 0;
-      const hint = active && !animating && (waiting > 3.8 || wrong >= 0);
+      const showHint = active && hint();
       padlock.visible = active && turn < 1;
       padlock.scale.setScalar((0.955 + 0.035 * pulse) * (1 - ease((turn - 0.78) / 0.22)));
       key.visible = lockOrder.indexOf(i) >= count && flight < 1;
       key.position.set((i - 1) * 1.2, 0.891 + 0.027 * Math.sin(time * 2.8 + i), 1.884);
-      if (hint) key.position.y += 0.062;
+      if (showHint) key.position.y += 0.062;
       key.position.lerp(padlock.position, flight);
       key.position.y += 0.23 * Math.sin(Math.PI * flight);
       key.position.z += flight * 0.33;
       key.rotation.x = -0.19;
       key.rotation.z = flight * -1.65 + (wrong === i ? Math.sin(waiting * 24) * (1 - ease(waiting / 0.59)) * 0.39 : 0);
-      key.scale.setScalar((hint ? 1.1 + 0.1 * pulse : 1) * (1 - flight * 0.85));
+      key.scale.setScalar((showHint ? 1.1 + 0.1 * pulse : 1) * (1 - flight * 0.85));
       if (active) {
-        sparkles.position.copy(hint ? key.position : padlock.position);
+        sparkles.position.copy(showHint ? key.position : padlock.position);
         sparkles.position.z += 0.183;
         sparkles.rotation.z = time * 0.38;
         sparkles.scale.setScalar(1.02 + pulse * 0.075 + ease(elapsed) * 0.42);
@@ -536,7 +577,7 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
     if (elapsed >= (count === 2 ? 2.37 : 0.82)) completed();
   }
 
-  function updateRiver(dt: number, { bird, face, wake, ring, pads, ripples, reeds }: ReturnType<typeof riverGame>) {
+  function updateRiver(dt: number, { bird, face, wake, pads, blossom, ripples, reeds }: ReturnType<typeof riverGame>) {
     const step = count % 3;
     const first = count < 3;
     const rider = first ? boy : girl;
@@ -546,41 +587,48 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
     const land = step === 2 ? ease((elapsed - 1.48) / 0.46) : 0;
     const returning = first && step === 2 ? ease((elapsed - 1.97) / 1.42) : 0;
     const board = first && step === 2 ? ease((elapsed - 3.43) / 0.53) : 0;
-    const target = route[step + 1]!;
-    const start = route[0]!;
-    bird.position.copy(route[step]!).lerp(target, move).lerp(route[4]!, dock).lerp(start, returning);
+    const target = position(answer());
+    const previous = step === 0 ? start : pairs[step - 1]![flowerOrder[count - 1]!]!;
+    bird.position.copy(previous).lerp(target, move).lerp(landing, dock).lerp(start, returning);
     bird.position.y = 0.044 + 0.024 * Math.sin(time * 3);
-    bird.rotation.y = Math.PI * (ease((returning - 0.015) / 0.14) - ease((returning - 0.82) / 0.17));
+    bird.rotation.y =
+      Math.PI * (ease((returning - 0.015) / 0.14) - ease((returning - 0.82) / 0.17)) +
+      Math.atan2(previous.z - target.z, target.x - previous.x) * Math.sin(Math.PI * move) +
+      Math.atan2(target.z - landing.z, landing.x - target.x) * Math.sin(Math.PI * dock);
     bird.rotation.z = 0.029 * Math.sin(time * 4);
     wake.position.set(bird.position.x, 0.005, bird.position.z);
+    wake.rotation.y = bird.rotation.y;
     wake.scale.setScalar(1 + 0.065 * Math.sin(time * 5));
     face.rotation.z = 0.086 * Math.sin(time * 3.68);
     face.rotation.y = -0.32 - 0.14 * Math.cos(time * 2.42);
     reeds.rotation.z = 0.018 * Math.sin(time * 1.68);
     ripples.position.z = 0.29 * Math.sin(time * 1.3);
     const pulse = Math.sin(4.6 * time);
-    pads.forEach(({ lily, blossom }, i) => {
-      const current = i === step && move < 0.85;
+    const padScale = 1 - ease((move - 0.5) / 0.45);
+    pads.forEach((lily, i) => {
+      lily.position.copy(position(i));
       lily.position.y = 0.019 + Math.sin(time * 2.5 + i) * 0.014;
-      blossom.position.y = lily.position.y + 0.032;
-      blossom.scale.setScalar(current ? 1.15 + pulse * 0.11 : 0);
+      lily.rotation.z = wrong === i ? Math.sin(waiting * 23) * (1 - ease(waiting / 0.59)) * 0.38 : 0;
+      lily.visible = padScale > 0;
+      lily.scale.setScalar(padScale);
     });
-    ring.visible = move < 0.89;
-    ring.position.copy(target);
-    ring.position.y = 0.106;
-    ring.scale.setScalar(1.02 + pulse * 0.071);
-    sparkles.visible = ring.visible;
+    blossom.visible = padScale > 0;
+    blossom.position.copy(pads[answer()]!.position);
+    blossom.position.y += 0.032;
+    blossom.scale.setScalar((1.28 + pulse * 0.11) * padScale);
+    sparkles.visible = hint();
     sparkles.position.copy(target);
     sparkles.position.y = 0.38;
     sparkles.rotation.z = time * 0.51;
     sparkles.scale.setScalar((waiting > 3.5 ? 1 : 0.78) + 0.079 * pulse);
     rider.root.position.copy(bird.position);
-    rider.root.position.x -= 0.17;
+    rider.root.position.x -= 0.17 * Math.cos(bird.rotation.y);
+    rider.root.position.z += 0.17 * Math.sin(bird.rotation.y);
     rider.root.position.y += 0.276;
     rider.root.position.x += (3.399 - rider.root.position.x) * land;
     rider.root.position.y += land * (0.36 - rider.root.position.y) + 0.393 * Math.sin(Math.PI * land);
     rider.root.position.z += land * ((first ? -0.4 : 0.79) - rider.root.position.z);
-    rider.root.rotation.y = 1.039 - land * (first ? 1.96 : 0.883);
+    rider.root.rotation.y = 1.039 + bird.rotation.y * (1 - land) - land * (first ? 1.96 : 0.883);
     sibling.root.position.set(first ? -3.49 : 3.399, 0.36, -0.4);
     sibling.root.position.x += (start.x - 0.17 - sibling.root.position.x) * board;
     sibling.root.position.z += (start.z - sibling.root.position.z) * board;
@@ -592,24 +640,42 @@ export function createEscape(keyboard: Keyboard, canvas: HTMLCanvasElement, onCo
     if (elapsed >= duration) completed();
   }
 
-  function update(dt: number) {
-    if (finished) return;
+  function moveChoice() {
     const left = keyboard.wasPressed("ArrowLeft");
     const right = keyboard.wasPressed("ArrowRight");
     const up = keyboard.wasPressed("ArrowUp");
     const down = keyboard.wasPressed("ArrowDown");
-    if (room.visible) {
-      if (left || right || up || down) attempt(left ? 0 : right ? 2 : 1);
-    } else if (up || right) guide();
+    if (animating || !(left || right || up || down)) return;
+    if (!room.visible) {
+      select(up ? 0 : down ? 1 : choice < 0 ? Number(right) : 1 - choice);
+      return;
+    }
+    const step = left || up ? -1 : 1;
+    let next = choice < 0 ? (left ? 0 : right ? 2 : 1) : (choice + step + 3) % 3;
+    while (lockOrder.indexOf(next) < count) next = (next + step + 3) % 3;
+    select(next);
+  }
+
+  function update(dt: number, controls = true) {
+    if (finished) return;
+    if (controls) moveChoice();
     time += dt;
     waiting += dt;
     if (animating) elapsed += dt;
     if (room.visible && locks) updateKitchen(dt, locks);
     else if (crossing) updateRiver(dt, crossing);
+    ring.visible = choice >= 0;
+    if (ring.visible) {
+      ring.position.copy(position(choice));
+      ring.position.y += room.visible ? 0 : 0.095;
+      ring.rotation.x = room.visible ? -0.19 : Math.PI / 2;
+      ring.scale.setScalar((room.visible ? 0.83 : 1.04) + 0.035 * Math.sin(time * 5));
+      ring.material.color.set(wrong === choice && waiting < 0.6 ? 0xff724e : 0xfff57a);
+    }
     if (count === (room.visible ? 3 : 6)) {
       finished = true;
       finish();
     }
   }
-  return { scene, camera, reset, point, guide, update };
+  return { scene, camera, reset, point, guide, confirm, update };
 }

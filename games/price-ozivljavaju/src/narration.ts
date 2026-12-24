@@ -11,9 +11,11 @@ export function hasNarration(chapter: number) {
   return Boolean(clip("page" + chapter));
 }
 
-// Keep one decoder for webOS. Story tracks contain all four passages so no autoplay is needed between captions.
-export function createNarration(showCaption: (index: number) => void, unavailable: () => void) {
+// A single chapter track avoids autoplay between passages on webOS.
+export function createNarration(showCaption: (index: number) => void, unavailable: () => void, speaking: (active: boolean) => void) {
   const player = new Audio();
+  player.onplaying = () => speaking(true);
+  player.onpause = player.onended = player.onerror = () => speaking(false);
   let track = "";
   let page = pages[0]!;
   let elapsed = 0;
@@ -83,6 +85,7 @@ export function createNarration(showCaption: (index: number) => void, unavailabl
     const data = pages[chapter]!;
     if (!count) return;
     if (data.finish && count === data.goal) play("finish" + chapter);
+    else if (chapter === 3) play("candy" + count);
     else if (chapter === 5 && count === 3) play("friend");
     else if (chapter < 2 && numbers[count - 1]) play(numbers[count - 1]!);
   }
@@ -118,5 +121,10 @@ export function createNarration(showCaption: (index: number) => void, unavailabl
       });
     }
   }
-  return { read, stop, setMuted, suspend, progress, tick, instruct: (chapter: number) => play("hint" + chapter) };
+  function instruct(chapter: number, count = 0) {
+    const data = pages[chapter]!;
+    if (count && ((chapter === 3 && count < data.goal) || (count === data.goal && data.finish))) progress(chapter, count);
+    else play("hint" + chapter);
+  }
+  return { read, stop, setMuted, suspend, progress, tick, instruct };
 }

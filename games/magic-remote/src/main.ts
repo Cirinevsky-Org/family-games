@@ -1,3 +1,4 @@
+import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import { face, icon, names, poster } from "./art";
 import { unlock, sound, say, silence, toggle } from "./audio";
@@ -346,29 +347,6 @@ field.onclick = (e) => {
     input(e, "up");
   }
 };
-function navigate(dx: number, dy: number) {
-  const control = document.activeElement;
-  const rect = control?.getBoundingClientRect();
-  const fromX = rect ? rect.left + rect.width / 2 : 0,
-    fromY = rect ? rect.top + rect.height / 2 : 0;
-  let best = Infinity,
-    choice: HTMLElement | undefined;
-  const root = paused ? element("break") : stage;
-  for (const node of root.querySelectorAll<HTMLElement>("button,a")) {
-    if (node === control || !node.getClientRects().length) continue;
-    const r = node.getBoundingClientRect();
-    const cx = r.x + r.width / 2 - fromX,
-      cy = r.y + r.height / 2 - fromY;
-    const ahead = cx * dx + cy * dy;
-    if (ahead < 4) continue;
-    const cost = ahead + Math.abs(cx * dy - cy * dx) * 2.6;
-    if (cost < best) {
-      best = cost;
-      choice = node;
-    }
-  }
-  choice?.focus();
-}
 window.addEventListener("keydown", (e) => {
   const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
   const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
@@ -386,14 +364,15 @@ window.addEventListener("keydown", (e) => {
     }
     if (dx || dy) {
       e.preventDefault();
-      if (playing) aim(x + dx * 32, y + dy * 32);
-      else navigate(dx, dy);
+      if (playing && dy < 0 && y === 0) element("pause").focus();
+      else if (playing) aim(x + dx * 32, y + dy * 32);
+      else navigateFocus(stage, dx, dy);
     }
   } else if (dx || dy) {
     e.preventDefault();
-    navigate(dx, dy);
+    if (playing && !paused && dy > 0) field.focus();
+    else navigateFocus(paused ? element("break") : stage, dx, dy);
   }
-  if (e.repeat && (e.code === "Enter" || e.code === "Space")) e.preventDefault();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

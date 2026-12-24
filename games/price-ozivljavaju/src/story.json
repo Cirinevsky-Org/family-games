@@ -4,29 +4,31 @@
     "action": "U vrt",
     "goal": 5,
     "lines": [
-      "Na rubu šume živjeli su Ivica i Marica. Njihov tata bio je drvosječa.",
-      "U kući je ponestalo hrane. Sutra će svi poći duboko u šumu po bobice.",
-      "„A što ako se izgubimo?” upita Marica. Ivica opazi bijele kamenčiće u travi.",
-      "„Ostavit ćemo trag!” reče Ivica. Pomozi djeci skupiti pet kamenčića."
+      "Na rubu šume živjeli su Ivica i Marica s tatom i maćehom. Tata je bio drvosječa.",
+      "Jedne večeri maćeha je iz košare izvadila posljednju krišku kruha.",
+      "Predložila je da sutra svi pođu u šumu. Dok tata bude cijepao drva, djeca će brati bobice.",
+      "„A što ako se izgubimo?” upitala je Marica. Ivica je u travi opazio bijele kamenčiće.",
+      "„Ostavit ćemo trag!” rekao je Ivica. Pomozi djeci skupiti pet kamenčića."
     ],
     "hint": "Pronađi pet bijelih kamenčića u vrtu.",
-    "starts": [0.0, 6.79, 13.09, 20.335],
-    "duration": 26.03
+    "starts": [0, 6.91, 11.96, 18.91, 26.195],
+    "duration": 32.63
   },
   {
     "title": "Mjesečeva staza",
     "action": "U šumu",
     "goal": 5,
     "lines": [
-      "Na putu kroz šumu Ivica je svako malo ispustio po jedan kamenčić.",
-      "Dok su brali bobice, djeca su zalutala. Pala je noć. Gdje je tata?",
+      "Ujutro je Ivica napunio džep kamenčićima. Putem je svako malo ispuštao po jedan.",
+      "Prešli su drveni mostić. Na proplanku je tata počeo cijepati drva.",
+      "Maćeha ih je povela dublje u šumu. Dok su brali bobice, vratila se kući bez njih. Pala je noć. Gdje je tata?",
       "„Pogledaj!” šapnula je Marica. Na mjesečini su kamenčići sjali poput zvijezda.",
       "Uzeli su se za ruke. Pokaži im put kući."
     ],
     "hint": "Prati sjajne kamenčiće sve do kuće.",
     "finish": "Pokucaj na vrata.",
-    "starts": [0.0, 5.73, 12.14, 18.725],
-    "duration": 22.895
+    "starts": [0, 6.77, 13.06, 22.31, 28.895],
+    "duration": 33.065
   },
   {
     "title": "Gladni vrapci",
@@ -34,29 +36,30 @@
     "goal": 5,
     "lines": [
       "Tata ih je dočekao raširenih ruku. „Cijelu sam vas večer tražio!”",
-      "Sutradan ih je maćeha povela po drva. Ivica nije stigao skupiti kamenčiće.",
+      "Već u zoru maćeha ih je opet povela u šumu. Ivica nije stigao skupiti kamenčiće.",
       "Marica je prelomila svoj komad kruha. „Ovaj put ostavit ćemo mrvice.”",
       "Ali netko je u granama već gladno cvrkutao. Čuješ li ga?"
     ],
     "hint": "Ostavi mrvice kruha na stazi.",
     "finish": "Slijedi bijelu pticu.",
-    "starts": [0.0, 5.593, 11.833, 17.308],
-    "duration": 21.968
+    "starts": [0, 5.593, 12.973, 18.448],
+    "duration": 23.298
   },
   {
     "title": "Kućica od slatkiša",
     "action": "U potragu",
     "goal": 3,
     "lines": [
-      "Vrapci su pozobali sve mrvice! Od maćehe ni traga. Kamo sada?",
+      "Maćeha se iskrala, a vrapci su pozobali sve mrvice! Kamo sada?",
       "Bijela ptičica povela ih je do kućice od medenjaka. Na krovu se blistao šećer.",
       "Ivica je odlomio komadić krova. Marica je kušala prozor od slatkiša.",
-      "„Tko to gricka moju kućicu?” začuo se glas. Pred vratima su ležala još tri slatkiša."
+      "„Tko to gricka moju kućicu?” začuo se glas. Pred vratima su bila tri šarena slatkiša."
     ],
-    "hint": "Pronađi tri slatkiša pred kućicom.",
+    "hint": "Pronađi crveno srce.",
+    "nextHints": ["Pronađi žutu zvijezdu.", "Pronađi plavi romb."],
     "finish": "Pokucaj na vrata.",
-    "starts": [0.0, 5.72, 11.82, 17.4],
-    "duration": 25.385
+    "starts": [0, 5.73, 11.83, 17.41],
+    "duration": 25.435
   },
   {
     "title": "Tri mala ključa",
@@ -65,38 +68,42 @@
     "lines": [
       "Vrata je otvorila nasmiješena starica. „Uđite, dječice! Imam još kolača.”",
       "Ali starica je bila vještica! Zaključala je Ivicu iza rešetaka s tri lokota.",
-      "„Kako se pali peć?” upitala je Marica. Dok je vještica tražila drva, Marica je spazila ključeve.",
-      "„Brzo, prije nego što se vrati!” Pomozi Marici otključati sva tri lokota."
+      "Htjela ga je pojesti pa ga je obilno hranila. Svakoga bi jutra došla do kaveza. „Pruži mi prstić, Ivice! Da vidim jesi li se udebljao.”",
+      "„Marice, imam plan!” Vještica je slabo vidjela. Umjesto prsta Ivica joj je kroz rešetke pružio koščicu.",
+      "Vještica je napipala koščicu i ljutito promrmljala: „Jao, još je tako mršav!”",
+      "Jednoga dana vještica je naredila Marici da zapali vatru. „Kako se pali peć?” upitala je Marica.",
+      "Vještica se nagnula da joj pokaže. Marica ju je gurnula u peć i zatvorila vrata!",
+      "Marica je na zidu ugledala tri ključa. Pomozi Marici otključati sva tri lokota."
     ],
     "hint": "Odaberi ključ istog oblika kao lokot.",
-    "starts": [0.0, 6.985, 13.195, 20.945],
-    "duration": 26.275
+    "starts": [0, 6.985, 13.195, 24.01, 32.655, 39.75, 48.175, 54.615],
+    "duration": 61.245
   },
   {
-    "title": "Bijela patka",
+    "title": "Bijeli labud",
     "action": "Preko rijeke",
     "goal": 6,
     "lines": [
       "Klik! Posljednji se lokot otvorio. Djeca su potrčala iz kućice ravno do rijeke.",
-      "Nigdje mosta, nigdje čamca. A onda je između lopoča izronila bijela patka.",
-      "„Patkice, možeš li nas prevesti?” Patka je zakvakala i prišla obali.",
-      "„Jedno po jedno”, rekla je Marica. Pokaži patki put između lopoča."
+      "Nigdje mosta, nigdje čamca. A onda je između lopoča doplovio bijeli labud.",
+      "„Labude, možeš li nas prevesti?” Labud je raširio krila i prišao obali.",
+      "„Jedno po jedno”, rekla je Marica. Pokaži labudu put između lopoča."
     ],
-    "hint": "Povedi patku do druge obale preko lopoča.",
-    "starts": [0.0, 6.68, 13.41, 18.735],
-    "duration": 23.85
+    "hint": "Povedi labuda preko rijeke. Biraj lopoč s cvijetom.",
+    "starts": [0, 6.68, 13.0, 19.325],
+    "duration": 25.5
   },
   {
     "title": "Ponovno kod kuće",
     "action": "Igraj opet",
     "goal": 0,
     "lines": [
-      "„Hvala ti, patkice!” doviknula su djeca. Iza poznatog hrasta ugledala su svjetlo.",
+      "„Hvala ti, labude!” doviknula su djeca. Iza poznatog hrasta ugledala su svjetlo.",
       "Bio je to tata sa svjetiljkom! Potrčao im je ususret i čvrsto ih zagrlio.",
-      "Maćeha je otišla. Tata je obećao da će ubuduće u šumi uvijek ostati zajedno.",
+      "Maćeha je otišla od kuće kad je tata otkrio što je učinila. Tata je obećao da će uvijek čuvati djecu.",
       "A na prozoru njihove kuće još i danas sjaji pet bijelih kamenčića. Kraj."
     ],
-    "starts": [0.0, 7.055, 13.525, 20.095],
-    "duration": 26.045
+    "starts": [0, 6.935, 13.405, 20.755],
+    "duration": 26.705
   }
 ]

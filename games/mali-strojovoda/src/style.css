@@ -346,6 +346,7 @@ svg {
 #buttons {
   position: absolute;
   display: flex;
+  min-height: 7.6cqw;
   gap: 2.2cqw;
   bottom: 2.4cqw;
   left: 0;
