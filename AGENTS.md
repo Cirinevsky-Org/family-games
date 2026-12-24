@@ -17,14 +17,15 @@ for the layout and commands; this file holds the rules.
   another game's folder.
 - **Every game has the same shape**: `index.html`, `game.json` (menu card), `CREDITS.md`, `src/main.ts` as the entry,
   `assets/` for files the game loads, `assets-src/` for source files (`.blend`) that are not loaded at runtime. Split
-  `src/` into more files as the game grows; one logical unit per file.
+  `src/` into more files as the game grows; one logical unit per file. Tests, if any, are `*.test.mjs` files beside
+  `index.html`; `npm test` finds them there.
 - **Game-specific code stays in its game.** Only `shared/` may be imported across games. A game never imports from
   another game, and `shared/` never imports from a game.
 - **Search `shared/` before writing a helper.** If it already does the job, use it; if it almost does, extend it.
 - **Promote on the second use, not the first.** When a second game needs something that lives in another game, move it
   into `shared/` in the same change and switch the first game over to it. Never copy-paste code between games.
 - **A change to `shared/` must keep every game working.** Find its callers across `games/` and `templates/`, update
-  them in the same change, and run `npm run build`.
+  them in the same change, and run `npm test` and `npm run build`.
 - Improve `templates/game/` only for things every future game should start with. Existing games are not updated
   retroactively unless asked.
 
@@ -38,7 +39,7 @@ for the layout and commands; this file holds the rules.
   textures and sound. Large binaries bloat the repo for everyone, forever.
 - **Every third-party asset gets a line in the game's `CREDITS.md`** (file, author, source URL, license). Only use
   licenses that allow redistribution in a public repo (CC0, CC BY, MIT and similar). No ripped assets from commercial
-  games.
+  games. Assets we generated with AI don't need a line per file.
 
 ## Game performance
 
@@ -57,6 +58,8 @@ for the layout and commands; this file holds the rules.
 - TypeScript strict; no `any`, no `@ts-ignore`. Fix the type instead.
 - Keyboard input goes through `#shared/input/keyboard` and uses physical key codes (`KeyW`), so every keyboard layout
   plays the same.
+- Every menu and dialog works with only arrows and OK, so a TV remote can drive it: move between buttons with
+  `navigateFocus` from `#shared/input/focus`. OK arrives as `Enter`.
 - Frame updates take a delta in seconds and scale movement by it, so speed doesn't depend on frame rate.
 - When a game removes three.js objects mid-game, call `dispose()` on their geometries, materials and textures.
 - Names say what something holds or does; comments only explain what the code can't.
@@ -64,7 +67,7 @@ for the layout and commands; this file holds the rules.
 
 ## Before calling work done
 
-- `npm run check` and `npm run build` both pass.
+- `npm run check`, `npm test` and `npm run build` all pass.
 - Open the changed game (or the menu) in `npm run dev` and look at it. A green build doesn't prove a game plays.
 
 ## Branches and pull requests
@@ -73,8 +76,8 @@ Several people and their agents work here at once. For work on a branch:
 
 - **Rebase onto the latest `main` before opening a pull request, and again right before merging**: `git fetch origin`,
   then `git rebase origin/main`. Don't merge `main` into the branch.
-- After a rebase, run `npm run check` and `npm run build` again, even without conflicts. Code can break without one:
-  a file moved on one side may still be imported at its old path on the other.
+- After a rebase, run `npm run check`, `npm test` and `npm run build` again, even without conflicts. Code can break
+  without one: a file moved on one side may still be imported at its old path on the other.
 - Resolve a conflict by keeping what both sides meant to do. Ask when that isn't clear; never drop the other side's
   work to get past it.
 - Push a rebased branch with `git push --force-with-lease`, and only your own branch. Never force-push `main`.

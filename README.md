@@ -21,6 +21,7 @@ The new game appears in the menu on reload. Edit `games/space-race/src/main.ts` 
 | `npm run dev`      | Dev server with hot reload                                   |
 | `npm run new-game` | Copies `templates/game/` to `games/<id>/`                    |
 | `npm run check`    | Type-checks everything and checks formatting (run before PR) |
+| `npm test`         | Runs every game's tests (run before PR)                      |
 | `npm run format`   | Formats the repo with Prettier                               |
 | `npm run build`    | Type-checks and builds the static site into `dist/`          |
 | `npm run preview`  | Serves `dist/` the way it will run when hosted               |

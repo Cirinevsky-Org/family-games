@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "check": "npm run typecheck && prettier --check .",
+    "test": "node --test \"games/**/*.test.mjs\"",
     "format": "prettier --write .",
     "new-game": "node scripts/new-game.ts"
   },
