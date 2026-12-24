@@ -249,8 +249,7 @@ export const archery: Factory = (match) => {
         shots.push({ points, x: x - center, y: y - level });
         match.sound(points === 10 ? "win" : points ? "hit" : "miss");
         match.hint(points === 10 ? "Ravno u sredinu!" : points ? "Pogodak!" : "Još malo do mete!");
-        if (points === 10) match.cheer("Bullseye");
-        else if (!points && Math.hypot(x - center, y - level) < radius * 1.25) match.cheer("Almost");
+        if (!points && Math.hypot(x - center, y - level) < radius * 1.25) match.cheer("Almost");
       }
     } else if (phase === "hit") {
       if (age < (shots.length === 3 ? 1.26 : 0.85)) return;

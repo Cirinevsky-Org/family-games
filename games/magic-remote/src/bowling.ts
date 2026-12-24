@@ -317,8 +317,7 @@ export const bowling: Factory = (match) => {
         state = "score";
         timer = 0;
         match.sound(!pins.length ? "win" : knocked ? "tick" : "miss");
-        if (!pins.length) match.cheer("Strike");
-        else if (secondBall && pins.length <= 2) match.cheer("Almost");
+        if (secondBall && pins.length > 0 && pins.length <= 2) match.cheer("Almost");
         match.hint(!pins.length ? "Svi čunjevi su pali!" : knocked ? "Bravo!" : "Dobar pokušaj!");
       }
     } else if (state === "score" && timer > 1.45) {

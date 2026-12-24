@@ -172,7 +172,7 @@ function report(score: number, message: string) {
   const praise = element("praise");
   praise.innerHTML = `${face(player)}<div><strong>${names[player]} · ${score} / 30</strong><h2>${message}</h2></div>`;
   praise.hidden = false;
-  praisePlayer();
+  if (players > 1 || round + 1 < order.length) praisePlayer();
   praiseTime = 2.2;
 }
 function nextTurn() {
@@ -216,7 +216,7 @@ function results() {
   element("menu").onclick = element("leave").onclick = () => home(order.length > 1 ? "cup" : "sport" + order[0]);
   element("again").onclick = () => start(order);
   sound("win");
-  say(players === 1 ? "Finish" : tied ? "Tie" : "Win" + animal[first]);
+  if (players > 1) say(tied ? "Tie" : "Win" + animal[first]);
 }
 function play() {
   screen(

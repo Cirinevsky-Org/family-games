@@ -11,7 +11,7 @@ export type Match = {
   easy: boolean;
   report(points: number, message: string): void;
   hint(text: string): void;
-  cheer(cue: "Strike" | "Save" | "Bullseye" | "Almost"): void;
+  cheer(cue: "Almost"): void;
   sound(kind: "hit" | "shoot" | "win" | "miss" | "roll" | "tick"): void;
 };
 export type Factory = (match: Match) => Sport;

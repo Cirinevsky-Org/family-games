@@ -1,6 +1,12 @@
 import type { Match } from "./sport";
 
-const phrases = import.meta.glob<string>("../assets/voice/*.mp3", { eager: true, import: "default" });
+const phrases = import.meta.glob<string>(
+  ["../assets/voice/*.mp3", "!../assets/voice/sport{CheerStrike,CheerSave,CheerBullseye,Finish}.mp3"],
+  {
+    eager: true,
+    import: "default",
+  },
+);
 const player = new Audio();
 let context: AudioContext | undefined;
 let enabled = true;

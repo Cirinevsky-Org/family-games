@@ -368,10 +368,9 @@ export const keeper: Factory = (match) => {
       saved = aligned;
       results.push(saved);
       if (saved) points += 6;
-      match.sound(saved ? "hit" : "miss");
+      match.sound(saved ? "win" : "miss");
       match.hint(saved ? "Obrana! Bravo!" : "Gol! Dobar pokušaj!");
-      if (saved) match.cheer("Save");
-      else if (distance < radius + 75) match.cheer("Almost");
+      if (!saved && distance < radius + 75) match.cheer("Almost");
     }
     c.drawImage(field, 0, 0);
     player(c, clamp(1 - Math.abs(flightTime - 0.055) * 3.9), clamp(1 + flightTime * 1.6), time);
