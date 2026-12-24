@@ -187,19 +187,23 @@ function drawValley() {
 export const archery: Factory = (match) => {
   const valley = drawValley();
   const shots: { x: number; y: number; points: number }[] = [];
-  let aimX = 640,
-    aimY = 360,
-    center = 660,
+  const level = 317;
+  const startAim = { x: 308, y: level };
+  const targets = match.easy ? [660, 532, 788] : [660, 491, 806];
+  let aimX = startAim.x,
+    aimY = startAim.y,
+    center = match.easy ? targets[0]! : 480,
+    slideFrom = center,
     clock = 0,
     flight = 0,
     age = 0,
     total = 0;
   let arrow: { x: number; y: number; fromX: number; fromY: number; points: number } | undefined;
-  let phase: "aim" | "fly" | "hit" | "done" = "aim";
+  let phase: "slide" | "aim" | "fly" | "hit" | "done" = match.easy ? "aim" : "slide";
   const radius = match.easy ? 187 : 163;
-  const level = 317;
   const prompt = "Naciljaj sredinu mete i pritisni OK!";
-  match.hint(prompt);
+  const wait = "Pričekaj da meta stigne!";
+  match.hint(phase === "aim" ? prompt : wait);
 
   function move(x: number, y: number) {
     aimX = x;
@@ -210,20 +214,32 @@ export const archery: Factory = (match) => {
   }
   function shoot() {
     if (phase !== "aim") return;
-    const dx = aimX - center,
-      dy = aimY - level;
-    const ratio = Math.hypot(dx, dy) / radius;
-    const factor = match.easy && ratio < 1.4 ? (ratio < 0.39 ? 0 : 0.66) : 1;
-    const points = clamp(10 - Math.floor(ratio * factor * 10), 0, 10);
+    const assist = match.easy ? 0.88 : 1;
+    const dx = (aimX - center) * assist,
+      dy = (aimY - level) * assist;
+    const points = clamp(10 - Math.floor((Math.hypot(dx, dy) / radius) * 10), 0, 10);
     const start = grip();
-    arrow = { x: center + dx * factor, y: level + dy * factor, fromX: start.x, fromY: start.y, points };
+    arrow = { x: center + dx, y: level + dy, fromX: start.x, fromY: start.y, points };
     flight = 0;
     phase = "fly";
     match.sound("shoot");
   }
   function update(dt: number) {
     clock += dt;
-    if (phase === "fly" && arrow) {
+    age += dt;
+    if (phase === "slide" || phase === "aim") {
+      const goal = targets[shots.length]!;
+      const sway = match.easy ? 0 : shots.length === 1 ? -60 : 60;
+      if (phase === "slide") {
+        const t = Math.min(1, age / 0.55);
+        center = slideFrom + (goal + sway - slideFrom) * t * t * (3 - 2 * t);
+        if (t === 1) {
+          phase = "aim";
+          age = 0;
+          match.hint(prompt);
+        }
+      } else if (!match.easy) center = goal + sway * Math.cos(age * 2.2);
+    } else if (phase === "fly" && arrow) {
       flight = Math.min(1, flight + dt / 0.38);
       if (flight === 1) {
         phase = "hit";
@@ -233,21 +249,22 @@ export const archery: Factory = (match) => {
         shots.push({ points, x: x - center, y: y - level });
         match.sound(points === 10 ? "win" : points ? "hit" : "miss");
         match.hint(points === 10 ? "Ravno u sredinu!" : points ? "Pogodak!" : "Još malo do mete!");
+        if (points === 10) match.cheer("Bullseye");
+        else if (!points && Math.hypot(x - center, y - level) < radius * 1.25) match.cheer("Almost");
       }
     } else if (phase === "hit") {
-      age += dt;
       if (age < (shots.length === 3 ? 1.26 : 0.85)) return;
       if (shots.length === 3) {
         phase = "done";
-        match.report(total, total === 30 ? "Tri savršena pogotka!" : total ? "Bravo, strijelče!" : "Probaj ponovno!");
+        match.report(total, total === 30 ? "Tri savršena pogotka!" : total ? "Bravo, strijelče!" : "Dobar pokušaj!");
       } else {
-        phase = "aim";
+        phase = "slide";
+        slideFrom = center;
+        age = 0;
         arrow = undefined;
-        match.hint(prompt);
+        match.hint(wait);
       }
     }
-    const goal = match.easy ? 660 : shots.length === 1 ? 491 : shots.length === 2 ? 806 : 660;
-    if (phase === "aim") center += (goal - center) * (1 - Math.exp(-dt * 7));
   }
 
   function draw(c: Pen, dt: number) {
@@ -311,12 +328,12 @@ export const archery: Factory = (match) => {
       c.restore();
     });
     c.restore();
-    if (phase === "aim" || phase === "fly") {
+    if (phase === "slide" || phase === "aim" || phase === "fly") {
       const { x, y } = grip();
       c.save();
       c.translate(x, y);
       c.rotate(-0.05 + (aimX - 640) * 0.00018);
-      const drawBack = phase === "aim" ? 1 : Math.max(0, 1 - flight * 5);
+      const drawBack = phase === "fly" ? Math.max(0, 1 - flight * 5) : 1;
       const nock = -56 * drawBack;
       path(`M351 -201 L${nock} 184 L-219 290`, null, "#472936", 5);
       path(`M351 -201 L${nock} 184 L-219 290`, null, "#fff8c4", 2);
@@ -335,17 +352,14 @@ export const archery: Factory = (match) => {
       path("M-18 -66 H20 M-18 83 H20", null, "#ffbf3d", 15);
       c.restore();
       c.restore();
-    }
-    if (phase === "aim" || phase === "fly") {
-      const start = grip();
       const tipX = phase === "fly" ? arrow!.x : aimX,
         tipY = phase === "fly" ? arrow!.y : aimY;
-      const x = arrow?.fromX ?? start.x,
-        y = arrow?.fromY ?? start.y;
-      const tilt = Math.atan2(tipX - x, Math.max(80, y - tipY)) * 0.54 + 0.22;
+      const fromX = arrow?.fromX ?? x,
+        fromY = arrow?.fromY ?? y;
+      const tilt = Math.atan2(tipX - fromX, Math.max(80, fromY - tipY)) * 0.54 + 0.22;
       const t = phase === "fly" ? flight : 0;
-      const headX = x + 92 * Math.sin(tilt),
-        headY = y - 92 * Math.cos(tilt);
+      const headX = fromX + 92 * Math.sin(tilt),
+        headY = fromY - 92 * Math.cos(tilt);
       c.save();
       c.translate(headX + (tipX - headX) * t, headY + (tipY - headY) * t - 212 * t * (1 - t));
       c.rotate(tilt * (1 - t) + t * (1.025 + shots.length * 0.26));
@@ -361,8 +375,9 @@ export const archery: Factory = (match) => {
       path("M0 203 V286", null, "#124459", 6);
       c.restore();
     }
-    if (phase === "aim") {
+    if (phase === "slide" || phase === "aim") {
       c.save();
+      if (phase === "slide") c.globalAlpha = 0.45;
       c.translate(aimX, aimY);
       for (const [color, width] of [
         ["#263047", 7],
@@ -424,6 +439,7 @@ export const archery: Factory = (match) => {
     c.restore();
   }
   return {
+    startAim,
     draw,
     move,
     down: move,

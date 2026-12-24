@@ -20,18 +20,35 @@ export function icon(name: keyof typeof icons) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
 }
 export const names = ["Lisica", "Panda", "Mačka", "Medić"];
-export function face(i: number) {
-  const color = ["#ff842f", "#fffaf0", "#ffd052", "#b8764a"][i]!;
+const fur = ["#ff842f", "#fffaf0", "#ffd052", "#b8764a"];
+function head(i: number) {
+  const color = fur[i]!;
   const ears =
     i % 2
       ? `<circle cx="23" cy="27" r="15"/><circle cx="77" cy="27" r="15"/>`
       : `<path d="M12 54 11 14Q13 7 40 29H60Q87 7 89 14L88 54Z" fill="${color}"/><path d="M18 42 17 22 32 34M82 42 83 22 68 34" fill="#e0574c"/>`;
-  return `<svg class="face" viewBox="0 0 100 100" aria-label="${names[i]}"><circle cx="50" cy="50" r="48" fill="${["#ffdb79", "#5bdbdc", "#ff9fbc", "#9da5ff"][i]}" stroke="white" stroke-width="4"/><g fill="#28223a">${ears}
+  return `<g fill="#28223a">${ears}
   <path d="M8 59C8 7 92 7 92 59C92 99 8 99 8 59" fill="${color}"/>
   ${i === 0 ? '<path d="M9 55Q30 53 50 71Q70 53 91 55C91 100 9 100 9 55" fill="#fff3cd"/>' : i === 1 ? '<ellipse cx="32" cy="54" rx="13" ry="15"/><ellipse cx="68" cy="54" rx="13" ry="15"/>' : '<ellipse cx="50" cy="68" rx="21" ry="14" fill="#ffebbb"/>'}
   <circle cx="33" cy="53" r="6"/><circle cx="67" cy="53" r="6"/><circle cx="35" cy="51" r="2" fill="white"/><circle cx="69" cy="51" r="2" fill="white"/>
   <path d="M43 63Q50 58 57 63Q50 76 43 63"/><path d="M43 71Q50 79 57 71" fill="none" stroke="#28223a" stroke-width="3" stroke-linecap="round"/>
-  </g></svg>`;
+  </g>`;
+}
+export function face(i: number) {
+  return `<svg class="face" viewBox="0 0 100 100" aria-label="${names[i]}"><circle cx="50" cy="50" r="48" fill="${["#ffdb79", "#5bdbdc", "#ff9fbc", "#9da5ff"][i]}" stroke="white" stroke-width="4"/>${head(i)}</svg>`;
+}
+export function athlete(i: number, winner: boolean) {
+  const paws = i === 1 ? "#28223a" : fur[i];
+  const jersey = ["#e72755", "#088c92", "#db3882", "#7853d4"][i];
+  return `<svg class="athlete" aria-hidden="true" viewBox="-12 5 124 142">
+    <g fill="${paws}" stroke="#28223a" stroke-width="3">
+      <ellipse cx="32" cy="137" rx="15" ry="8"/><ellipse cx="68" cy="137" rx="15" ry="8"/>
+      <path d="${winner ? "M30 90Q17 91 8 73C0 59-14 68-7 81Q9 111 33 110M70 90Q83 91 92 73C100 59 114 68 107 81Q91 111 67 110" : "M32 89Q9 91 8 116C8 128 22 128 24 118L34 105M68 89Q91 91 92 116C92 128 78 128 76 118L66 105"}"/>
+      <path d="M25 92Q50 71 75 92L78 129Q50 139 22 129Z" fill="${jersey}"/>
+    </g>
+    <path d="M34 87L50 111 66 87M24 122Q50 131 76 122" fill="none" stroke="#fff9db" stroke-width="5"/>
+    <circle cx="50" cy="113" r="10" fill="${winner ? "#ffcc29" : "#c2eeff"}" stroke="#fff7c0" stroke-width="3"/>
+    ${head(i)}</svg>`;
 }
 const pin = `<path d="M-19 55C-50 8-7-7-10-44C-31-99 31-99 10-44C7-7 50 8 19 55Q0 62-19 55Z" fill="url(#pin)"/><path d="M-10-40Q0-37 10-40L11-32Q0-28-11-32ZM-12-27Q0-24 12-27L15-18Q0-15-15-18Z" fill="#fa3853"/>`;
 const lane = `<defs>

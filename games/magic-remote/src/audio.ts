@@ -32,6 +32,10 @@ export function say(...queue: string[]) {
   player.onended = () => say(...queue);
   void player.play().catch(() => {});
 }
+export function praisePlayer() {
+  if (player.paused || player.ended) say("Bravo");
+  else player.onended = () => say("Bravo");
+}
 function tone(hz: number, end: number, seconds: number, delay = 0, level = 0.08, type: OscillatorType = "sine") {
   if (!context || !enabled) return;
   const osc = context.createOscillator(),

@@ -206,49 +206,60 @@ export const bowling: Factory = (match) => {
   back.width = 1280;
   back.height = 720;
   alley(back.getContext("2d")!);
-  const scores: number[] = [];
+  const scores = [0];
   const score = () => scores.reduce((a, b) => a + b, 0);
   const ball = { x: 0, z: 0, vx: 0, vz: 0, r: match.easy ? 0.79 : 0.69 };
   let pins = rack();
   let state: "aim" | "roll" | "score" | "done" = "aim";
   let timer = 0,
     clock = 0,
-    aim = 0,
-    target = 0,
+    steps = 0,
+    knocked = 0,
     cooldown = 0;
-  let start: { x: number; y: number; t: number } | undefined;
-  const instruction = () => match.hint("Zamahni prema gore ili dodirni stazu.");
-  instruction();
+  let secondBall = false;
+  let start: { x: number; y: number; t: number; dragged: boolean } | undefined;
+  let offset = 0;
+  let target = 0;
+  const swipeLength = match.easy ? 110 : 130;
+  const pinDrag = match.easy ? 3.2 : 5.2;
+
+  function sweep() {
+    const side = (scores.length + Number(secondBall)) % 2 ? -1 : 1;
+    return side * 4.5 * Math.cos(timer * (match.easy ? 1.6 : 2.35) + offset);
+  }
+  function prepare() {
+    state = "aim";
+    timer = 0;
+    offset = (Math.random() - 0.5) * 0.9;
+    target = sweep();
+    match.hint(secondBall ? "Druga kugla! Naciljaj preostale čunjeve." : "Prati strelicu pa dodirni stazu ili pritisni OK!");
+  }
+  prepare();
 
   function roll(power: number) {
-    if (state !== "aim" || timer < 0.36) return;
+    if (state !== "aim") return;
     state = "roll";
     timer = 0;
+    steps = 0;
     start = undefined;
-    ball.x = aim;
+    ball.x = 0;
     ball.z = 0;
     ball.vz = power;
-    ball.vx = ((target - aim) * power) / 20;
+    ball.vx = (target * power) / 20;
     match.sound("roll");
     match.hint("Hajdemo, kuglo!");
   }
   function move(x: number, y: number) {
-    if (state !== "aim") return;
-    aim = clamp((x - 640) / 90, 4.2);
-    target = clamp((x - 640) / scale(clamp((555 - y) / 13, 20)), 4.6) * (match.easy ? 0.62 : 1);
-    if (!start || timer - start.t > 0.75 || y > start.y) {
-      start = y > 445 && timer > 0.22 ? { x, y, t: timer } : undefined;
-    } else if (start.y - y > (match.easy ? 78 : 110)) {
-      const elapsed = Math.max(0.08, timer - start.t);
-      aim = clamp((start.x - 640) / 90, 4.2);
-      target = clamp(aim + (x - start.x) / 68, 4.3) * (match.easy ? 0.62 : 1);
-      roll(14 + Math.min(11, (start.y - y) / elapsed / 85));
-    }
+    if (!start) return;
+    const dx = x - start.x,
+      rise = start.y - y;
+    if (Math.hypot(dx, rise) > 18) start.dragged = true;
+    if (start.dragged && rise > 0) target = clamp((dx * (py(0) - py(20))) / (rise * scale(20)), 4.5);
   }
   function knock(p: Pin) {
     if (p.fall > 0 || Math.hypot(p.vx, p.vz) < 1.55) return;
     p.fall = 0.001;
-    p.r = match.easy ? 0.96 : 0.77;
+    if (match.easy) p.r = 0.61;
     p.turn = (p.vx > 0 ? 1 : -1) * 1.56;
     if (cooldown <= 0) {
       match.sound("hit");
@@ -280,8 +291,8 @@ export const bowling: Factory = (match) => {
       const p = pins[i]!;
       p.x += p.vx * dt;
       p.z += p.vz * dt;
-      p.vx *= 1 - dt * 1.6;
-      p.vz *= 1 - dt * 1.6;
+      p.vx *= 1 - dt * pinDrag;
+      p.vz *= 1 - dt * pinDrag;
       if (p.fall) p.fall += dt;
       if (p.z > 27 || Math.abs(p.x) > 5.4) continue;
       collide(ball, p);
@@ -292,27 +303,37 @@ export const bowling: Factory = (match) => {
     clock += dt;
     timer += dt;
     cooldown -= dt;
+    if (state === "aim" && !start?.dragged) target = sweep();
     if (state === "roll") {
-      const n = Math.ceil(Math.min(dt, 0.1) * 180);
-      for (let i = 0; i < n; i++) step(Math.min(dt, 0.1) / n);
+      while (steps < Math.floor(timer * 180) && ball.z <= 30) {
+        step(1 / 180);
+        steps++;
+      }
       if (ball.z > 30 || timer > 2.7) {
-        const points = pins.filter((p) => p.fall).length;
-        scores.push(points);
+        const standing = pins.filter((p) => !p.fall);
+        knocked = pins.length - standing.length;
+        pins = standing;
+        scores[scores.length - 1] = 10 - pins.length;
         state = "score";
         timer = 0;
-        match.sound(points >= 6 ? "win" : points ? "tick" : "miss");
-        match.hint(points === 10 ? "Svih deset!" : points ? "Bravo!" : "Pokušaj još jednom!");
+        match.sound(!pins.length ? "win" : knocked ? "tick" : "miss");
+        if (!pins.length) match.cheer("Strike");
+        else if (secondBall && pins.length <= 2) match.cheer("Almost");
+        match.hint(!pins.length ? "Svi čunjevi su pali!" : knocked ? "Bravo!" : "Dobar pokušaj!");
       }
     } else if (state === "score" && timer > 1.45) {
-      timer = 0;
-      if (scores.length === 3) {
+      if (!secondBall && pins.length) {
+        secondBall = true;
+        for (const p of pins) p.vx = p.vz = 0;
+        prepare();
+      } else if (scores.length === 3) {
         state = "done";
-        match.report(score(), score() >= 20 ? "Sjajno kuglanje!" : "Bravo za tri bacanja!");
+        match.report(score(), score() >= 20 ? "Sjajno kuglanje!" : "Bravo za tri kruga!");
       } else {
-        state = "aim";
+        secondBall = false;
+        scores.push(0);
         pins = rack();
-        aim = target = 0;
-        instruction();
+        prepare();
       }
     }
     c.save();
@@ -321,11 +342,30 @@ export const bowling: Factory = (match) => {
       for (let i = 1; i <= 16; i++) {
         const u = (i + ((clock * 3) % 1)) / 18,
           z = u * 20;
-        const x = px(aim + (target - aim) * u, z),
+        const x = px(target * u, z),
           y = py(z);
         oval(c, x, y, 7, 5, "#198ab9");
         oval(c, x, y - 2, 5, 4, "#fff");
       }
+      c.save();
+      c.translate(px(target * 0.6, 12), py(12));
+      c.rotate(Math.atan2(target * scale(20), py(0) - py(20)));
+      c.beginPath();
+      c.moveTo(0, -25);
+      c.lineTo(24, 4);
+      c.lineTo(9, 4);
+      c.lineTo(9, 34);
+      c.lineTo(-9, 34);
+      c.lineTo(-9, 4);
+      c.lineTo(-24, 4);
+      c.closePath();
+      c.lineJoin = "round";
+      c.strokeStyle = "#13235e";
+      c.lineWidth = 9;
+      c.stroke();
+      c.fillStyle = "#49ffff";
+      c.fill();
+      c.restore();
     }
     const drawBall = () => paintBall(c, px(ball.x, ball.z), py(ball.z) - ball.r * scale(ball.z), ball.r * scale(ball.z), -ball.z / ball.r);
     let remaining = state === "roll" && ball.z < 27;
@@ -337,23 +377,23 @@ export const bowling: Factory = (match) => {
       if (p.z < 27 && Math.abs(p.x) < 5.4) pin(c, p);
     }
     if (remaining) drawBall();
-    if (state === "aim") paintBall(c, px(aim, 0), 538 + Math.sin(clock * 4) * 3, 63, aim * 0.18);
+    if (state === "aim") paintBall(c, 640, 538 + Math.sin(clock * 4) * 3, 63, 0);
     panel(c, 32, 97, 242, 80, 22, "#161237e8");
     for (let i = 0; i < 3; i++) {
-      const value = scores[i],
+      const current = i === scores.length - 1 && (state === "aim" || state === "roll"),
+        value = current && !secondBall ? undefined : scores[i],
         x = 81 + i * 72;
-      panel(c, x - 31, 108, 62, 58, 14, value === undefined ? (i === scores.length ? "#22d7ee" : "#3f356e") : "#ffca4b");
-      label(c, x, 137, 28, value === undefined && i !== scores.length ? "#b8abec" : "#251349", value === undefined ? "·" : String(value));
+      panel(c, x - 31, 108, 62, 58, 14, current ? "#22d7ee" : value === undefined ? "#3f356e" : "#ffca4b");
+      label(c, x, 137, 28, value === undefined && !current ? "#b8abec" : "#251349", value === undefined ? "·" : String(value));
     }
     panel(c, 1034, 97, 212, 80, 22, "#161237e8");
     star(c, 1075, 137, 22, "#ffcc51");
     label(c, 1163, 135, 34, "#fff", score() + " / 30");
     if (state === "score" || state === "done") {
-      const points = scores[scores.length - 1]!;
       panel(c, 466, 318, 348, 114, 42, "#ffbd50");
       panel(c, 470, 322, 340, 106, 38, "#24184b");
-      label(c, 640, 374, 60, "#fff8cd", points === 10 ? "SVE! +10" : "+" + points);
-      for (let i = 0; i < points * 3; i++) {
+      label(c, 640, 374, 60, "#fff8cd", (!pins.length ? "SVE! " : "") + "+" + knocked);
+      for (let i = 0; i < knocked * 3; i++) {
         const u = timer * (0.7 + (i % 4) * 0.18);
         const x = 640 + (i % 2 ? 1 : -1) * (110 + u * (120 + i * 15));
         star(c, x, 372 - u * 580 + u * u * 585, 8 + (i % 6), ["#fa5078", "#fff", "#00effd", "#ffbf50"][i % 4]!);
@@ -365,16 +405,24 @@ export const bowling: Factory = (match) => {
     draw,
     move,
     down(x, y) {
-      move(x, y);
+      if (state === "aim") start = { x, y, t: timer, dragged: false };
+    },
+    cancel() {
+      start = undefined;
+      target = sweep();
     },
     up(x, y) {
-      if (y > 85 && y < 640) {
-        move(x, y);
-        roll(17);
-      }
+      if (!start) return;
+      move(x, y);
+      const rise = start.y - y,
+        elapsed = Math.max(0.08, timer - start.t);
+      if (!start.dragged && y > 85 && y < 640) roll(17);
+      else if (rise >= swipeLength) roll(14 + Math.min(11, rise / elapsed / 85));
+      else target = sweep();
+      start = undefined;
     },
     ok() {
-      roll(17);
+      if (!start) roll(17);
     },
   };
 };

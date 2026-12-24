@@ -1,7 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
-import { face, icon, names, poster } from "./art";
-import { unlock, sound, say, silence, toggle } from "./audio";
+import { athlete, face, icon, names, poster } from "./art";
+import { unlock, sound, say, praisePlayer, silence, toggle } from "./audio";
 import { bowling } from "./bowling";
 import { keeper } from "./keeper";
 import { archery } from "./archery";
@@ -10,7 +10,12 @@ import type { Sport } from "./sport";
 import "./sports.css";
 
 const sports = [
-  { name: "Kuglanje", voice: "Bowl", help: "Naciljaj pa zamahni prema gore ili pritisni OK.", make: bowling },
+  {
+    name: "Kuglanje",
+    voice: "Bowl",
+    help: "Prati strelicu pa dodirni stazu ili pritisni OK. Možeš i povući prstom prema čunjevima.",
+    make: bowling,
+  },
   { name: "Golman", voice: "Save", help: "Pomakni rukavice do kruga i obrani udarac.", make: keeper },
   { name: "Streličarstvo", voice: "Bow", help: "Naciljaj sredinu mete i pritisni OK.", make: archery },
 ];
@@ -27,7 +32,7 @@ let order = [0];
 let round = 0;
 let player = 0;
 let points: number[][] = [];
-let previous = "";
+let praiseTime = 0;
 let playing: Sport | undefined;
 let test: ReturnType<typeof createTrail> | undefined;
 let held = false;
@@ -139,20 +144,19 @@ function start(events: number[]) {
   order = events;
   round = player = 0;
   points = roster().map(() => []);
-  previous = "";
   ready();
 }
 function ready() {
   const sport = eventInfo();
+  const easySave = easy && sport.make === keeper;
   screen(
     "ready",
     `<header>${back()}<h2>${order.length > 1 ? `Turnir · ${round + 1} / 3` : sport.name}</h2></header>
     <section class="pane ready">
       <div class="illustration s${selected()}">${poster(selected())}</div>
       <div class="details">
-      ${previous ? `<div class="previous">${previous}</div>` : ""}
       <div class="who">${face(player)}${names[player]} <small>· ${total(player)} b.</small></div>
-      <h2>${sport.name}</h2><p>${sport.help}</p>
+      <h2>${sport.name}</h2><p>${easySave ? "Pomakni rukavice do kruga ili pritisni OK kad lopta poleti!" : sport.help}</p>
       <button id="go" class="gold">${icon("play")}Kreni</button>
       </div>
     </section>`,
@@ -160,12 +164,18 @@ function ready() {
   );
   element("go").onclick = play;
   element("leave").onclick = () => home("sport" + selected());
-  say(...(players > 1 ? [animal[player]!] : []), sport.voice);
+  say(...(players > 1 ? [animal[player]!] : []), easySave ? "EasySave" : sport.voice);
 }
 function report(score: number, message: string) {
-  if (!playing) return;
+  if (!playing || praiseTime) return;
   points[player]!.push(score);
-  previous = names[player] + " · " + score + " / 30 · " + message;
+  const praise = element("praise");
+  praise.innerHTML = `${face(player)}<div><strong>${names[player]} · ${score} / 30</strong><h2>${message}</h2></div>`;
+  praise.hidden = false;
+  praisePlayer();
+  praiseTime = 2.2;
+}
+function nextTurn() {
   if (++player === players) {
     player = 0;
     round++;
@@ -175,22 +185,30 @@ function report(score: number, message: string) {
 }
 function results() {
   const ranking = roster().sort((a, b) => total(b) - total(a));
-  const lead = total(ranking[0]!);
+  const first = ranking[0]!;
+  const tied = players > 1 && total(first) === total(ranking[1]!);
+  const heading = players === 1 ? "Bravo!" : tied ? "Izjednačeno!" : `${first === 3 ? "Pobijedio" : "Pobijedila"} je ${names[first]}!`;
   const title = order.length > 1 ? "Turnir" : sports[order[0]!]!.name;
+  const steps = ranking.map((i) => {
+    const place = ranking.findIndex((other) => total(other) === total(i)) + 1;
+    return `<div class="rank place${place}">
+      ${athlete(i, place === 1)}
+      <div class="step"><b>${names[i]}</b>
+        <strong>${total(i)} / ${order.length * 30}</strong>
+        ${order.length > 1 ? `<small>${points[i]!.join(" + ")}</small>` : ""}
+      </div>
+    </div>`;
+  });
+  const confetti = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 0.73) % 3}s"></i>`).join(
+    "",
+  );
   screen(
     "results",
     `<header>${back()}<h2>${title}</h2></header>
-    <section class="pane finish">
-      <h2>${icon("cup")}${players === 1 ? "Bravo!" : "Rezultati"}</h2>
-      <div class="ranks">
-      ${ranking
-        .map(
-          (i) => `<div class="rank ${total(i) === lead ? "winner" : ""}">${face(i)}<b>${names[i]}</b>
-       <small>${order.length > 1 ? points[i]!.join(" + ") : ""}</small>
-       <strong>${total(i)} / ${order.length * 30}</strong>${total(i) === lead ? icon("cup") : ""}</div>`,
-        )
-        .join("")}
-      </div>
+    <div class="confetti" aria-hidden="true">${confetti}</div>
+    <section class="finish">
+      <h2>${icon("cup")}${heading}</h2>
+      <div class="ranks">${steps.join("")}</div>
       <div class="actions"><button id="menu">${icon("home")}Sportovi</button><button id="again" class="gold">${icon("reset")}Igraj opet</button></div>
     </section>`,
     "again",
@@ -198,7 +216,7 @@ function results() {
   element("menu").onclick = element("leave").onclick = () => home(order.length > 1 ? "cup" : "sport" + order[0]);
   element("again").onclick = () => start(order);
   sound("win");
-  say("Finish");
+  say(players === 1 ? "Finish" : tied ? "Tie" : "Win" + animal[first]);
 }
 function play() {
   screen(
@@ -206,7 +224,7 @@ function play() {
     `<header class="hud">
     <button id="pause" aria-label="Pauza">${icon("pause")}</button>
     <div class="who">${face(player)}${names[player]}</div><h2>${eventInfo().name}</h2></header>
-    <div id="hint"></div><div id="break" hidden>
+    <div id="hint"></div><section id="praise" role="status" hidden></section><div id="break" hidden>
       <section class="pane"><h2>Pauza</h2><div class="actions">
       <button id="quit">${icon("home")}Sportovi</button>
       <button id="continue" class="gold">${icon("play")}Nastavi</button></div></section>
@@ -215,8 +233,7 @@ function play() {
   );
   element("pause").onclick = element("continue").onclick = pause;
   element("quit").onclick = () => home("sport" + selected());
-  x = 640;
-  y = 360;
+  praiseTime = 0;
   playing = eventInfo().make({
     easy,
     report,
@@ -224,7 +241,10 @@ function play() {
       element("hint").textContent = text;
     },
     sound,
+    cheer: (cue) => say("Cheer" + cue),
   });
+  x = playing.startAim?.x ?? 640;
+  y = playing.startAim?.y ?? 360;
   beginFrame();
 }
 function pause() {
@@ -232,6 +252,8 @@ function pause() {
   paused = !paused;
   element("break").hidden = !paused;
   if (paused) {
+    playing.cancel?.();
+    silence();
     cancelAnimationFrame(timer);
     element("continue").focus();
   } else {
@@ -286,6 +308,12 @@ function frame(now: number) {
   const dt = Math.max(0, Math.min(0.06, (now - lastTime) / 1000));
   lastTime = now;
   if (paused || (!playing && !test)) return;
+  if (playing && praiseTime > 0) {
+    praiseTime = Math.max(0, praiseTime - dt);
+    if (praiseTime === 0) nextTurn();
+    else timer = requestAnimationFrame(frame);
+    return;
+  }
   if (playing && document.activeElement === field) {
     const dx = keyboard.axis(["ArrowLeft", "KeyA"], ["ArrowRight", "KeyD"]);
     const dy = keyboard.axis(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]);
@@ -338,8 +366,12 @@ field.addEventListener(pointer + "down", (e) => {
   input(e as MouseEvent, "down");
 });
 field.addEventListener(pointer + "up", (e) => {
+  if ((e as MouseEvent).button !== 0) return;
   lastUp = performance.now();
   input(e as MouseEvent, "up");
+});
+field.addEventListener("pointercancel", (e) => {
+  if (e.isPrimary) playing?.cancel?.();
 });
 field.onclick = (e) => {
   if (performance.now() - lastUp > 400 && playing && !paused) {

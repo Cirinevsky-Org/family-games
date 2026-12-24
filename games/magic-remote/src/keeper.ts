@@ -241,7 +241,7 @@ function glove(c: Surface, x: number, y: number, side: number, caught: boolean) 
   c.restore();
 }
 
-function aim(c: Surface, x: number, y: number, r: number, progress: number, time: number, aligned: boolean) {
+function aim(c: Surface, x: number, y: number, r: number, progress: number, time: number, aligned: boolean, showOk: boolean) {
   c.save();
   c.translate(x, y);
   const bright = aligned ? "#76ffab" : gold;
@@ -263,8 +263,17 @@ function aim(c: Surface, x: number, y: number, r: number, progress: number, time
     fill(c, bright, size + 21, -8, size + 21, 8, size + 9, 0);
     c.rotate(tau / 4);
   }
-  oval(c, 0, 0, 13, 13, navy);
-  oval(c, 0, 0, 9, 9, bright);
+  if (showOk && !aligned) {
+    oval(c, 0, 0, 49, 49, navy);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "900 48px system-ui";
+    c.fillStyle = gold;
+    c.fillText("OK", 0, 1);
+  } else {
+    oval(c, 0, 0, 13, 13, navy);
+    oval(c, 0, 0, 9, 9, bright);
+  }
   c.restore();
 }
 
@@ -294,13 +303,17 @@ function tally(c: Surface, results: boolean[], points: number) {
 
 export const keeper: Factory = (match) => {
   const field = stadium();
-  const shots = [
+  const shots: [number, number][] = [
     [339, 367],
     [928, 272],
     [829, 505],
     [274, 244],
-    [568, 292],
-  ] as const;
+    [547, 265],
+  ];
+  for (let i = shots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shots[i], shots[j]] = [shots[j]!, shots[i]!];
+  }
   const results: boolean[] = [];
   let shot = 0,
     points = 0,
@@ -308,29 +321,22 @@ export const keeper: Factory = (match) => {
     handY = 558,
     time = 0,
     elapsed = 0,
-    playing = false,
     done = false;
   let kicked = false,
+    assisted = false,
     resolved = false,
     saved = false;
-  const radius = match.easy ? 111 : 66;
-  const flight = match.easy ? 1.49 : 1.04;
+  const radius = match.easy ? 111 : 60;
+  const flight = match.easy ? 1.15 : 0.9;
+  const preview = match.easy ? 0.4 : 0.2;
   const response = 1.16;
-  const startHint = "Pomakni rukavice do kruga ili pritisni OK!";
-  const playHint = "Drži rukavice na krugu i obrani udarac!";
-  match.hint(startHint);
-
-  function target() {
-    return shots[shot]!;
-  }
+  const playHint = match.easy ? "Prati krug ili čekaj znak OK!" : "Pomakni rukavice do kruga i obrani udarac!";
+  match.hint(playHint);
 
   function move(x: number, y: number) {
+    if (assisted && !resolved) return;
     handX = clamp(x, 127, 1153);
     handY = clamp(y, 179, 579);
-    if (!playing) {
-      playing = true;
-      match.hint(playHint);
-    }
   }
 
   function draw(c: Surface, dt: number) {
@@ -339,11 +345,12 @@ export const keeper: Factory = (match) => {
     c.lineJoin = "round";
     c.lineCap = "round";
     time += dt;
-    if (playing) elapsed += dt;
+    elapsed += dt;
     const first = shot === 0;
     const delay = (first ? 0.65 : 0) + (match.easy ? 1.45 : 1.03);
-    const [tx, ty] = target();
-    const aligned = Math.hypot(tx - handX, ty - handY) <= radius;
+    const [tx, ty] = shots[shot]!;
+    const distance = Math.hypot(tx - handX, ty - handY);
+    const aligned = distance <= radius;
     const flightTime = elapsed - delay;
     const reaction = flightTime - flight;
     const u = clamp(flightTime / flight);
@@ -354,6 +361,7 @@ export const keeper: Factory = (match) => {
     if (flightTime >= 0 && !kicked) {
       kicked = true;
       match.sound("shoot");
+      if (match.easy) match.hint(aligned ? "Drži rukavice na krugu!" : "Sad pritisni OK!");
     }
     if (reaction >= 0 && !resolved) {
       resolved = true;
@@ -362,12 +370,14 @@ export const keeper: Factory = (match) => {
       if (saved) points += 6;
       match.sound(saved ? "hit" : "miss");
       match.hint(saved ? "Obrana! Bravo!" : "Gol! Dobar pokušaj!");
+      if (saved) match.cheer("Save");
+      else if (distance < radius + 75) match.cheer("Almost");
     }
     c.drawImage(field, 0, 0);
     player(c, clamp(1 - Math.abs(flightTime - 0.055) * 3.9), clamp(1 + flightTime * 1.6), time);
     posts(c);
-    const showTarget = match.easy || flightTime > -0.22 || first;
-    if (!resolved && showTarget) aim(c, tx, ty, match.easy ? 83 : 59, elapsed / (delay + flight), time, aligned);
+    if (!resolved && flightTime >= -preview)
+      aim(c, tx, ty, match.easy ? 83 : radius, (flightTime + preview) / (preview + flight), time, aligned, match.easy && kicked);
     if (!resolved) {
       oval(c, x, 477 + depth * 152, size * 1.2, size * 0.29, "#00474248");
       if (u > 0) {
@@ -398,22 +408,25 @@ export const keeper: Factory = (match) => {
     if (reaction < response) return;
     if (results.length === shots.length) {
       done = true;
-      match.report(points, points === 30 ? "Svih pet obrana!" : "Obrane " + points / 6 + " / 5");
+      match.report(points, points === 30 ? "Svih pet obrana!" : points ? "Bravo! Obrane " + points / 6 + " / 5" : "Dobar pokušaj!");
       return;
     }
     shot++;
     elapsed = 0;
-    kicked = resolved = saved = false;
-    match.hint(match.easy ? playHint : "Prati loptu i obrani udarac!");
+    kicked = assisted = resolved = saved = false;
+    match.hint(playHint);
   }
   return {
+    startAim: { x: handX, y: handY },
     draw,
     move,
     down: move,
     up: () => {},
     ok() {
-      if (match.easy && !resolved) move(target()[0], target()[1]);
-      else move(handX, handY);
+      if (!match.easy || !kicked || resolved || assisted) return;
+      move(...shots[shot]!);
+      assisted = true;
+      match.hint("Drži rukavice na krugu!");
     },
   };
 };

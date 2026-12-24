@@ -354,13 +354,8 @@ h1 em {
 .who .face {
   height: 5.25cqw;
 }
-.who small,
-.previous {
+.who small {
   color: #b7defe;
-}
-.previous {
-  font-size: 1.55cqw;
-  font-weight: 700;
 }
 .details p {
   font-size: 1.96cqw;
@@ -379,50 +374,144 @@ h1 em {
   display: flex;
   gap: 2cqw;
 }
+#praise {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  width: max-content;
+  max-width: 90%;
+  background: linear-gradient(140deg, #274b9e, #0c2054);
+  border: 0.4cqw solid var(--yellow);
+  border-radius: 3cqw;
+  padding: 2.4cqw 4cqw;
+  box-shadow:
+    0 0.8cqw #071742,
+    0 0 0 100vmax #06113a70;
+}
+#praise .face {
+  height: 11cqw;
+}
+#praise strong {
+  font-size: 3cqw;
+  color: var(--yellow);
+}
 .finish {
-  width: 63cqw;
-  padding: 2cqw;
-  gap: 1.4cqw;
+  position: absolute;
+  inset: 9cqw 0 3.6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
 }
 .finish h2 {
   color: var(--yellow);
-  font-size: 3.65cqw;
-}
-.finish .icon {
-  margin-right: 0.5cqw;
-  vertical-align: middle;
-}
-.finish h2 .icon {
-  width: 4cqw;
-  height: 4cqw;
-}
-.ranks {
-  width: 100%;
-  display: grid;
-  gap: 0.62cqw;
-}
-.rank {
+  font-size: 4.65cqw;
   display: flex;
   align-items: center;
   gap: 1cqw;
-  background: #0d2059;
-  border-radius: 1cqw;
-  font-size: 2cqw;
-  padding: 0 1.6cqw;
+}
+.finish h2 .icon {
+  width: 5cqw;
+  height: 5cqw;
+}
+.ranks {
+  width: 90%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+}
+.rank {
+  --height: 13.8cqw;
+  --drop: 1.65cqw;
+  width: 22cqw;
+  text-align: center;
+  filter: drop-shadow(0 0.55cqw #051238);
+}
+.rank:nth-child(2) {
+  order: -1;
+}
+.rank:nth-child(4) {
+  order: -2;
+}
+.athlete {
+  height: 11.6cqw;
+  display: block;
+  margin: auto;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--height);
+  line-height: 1.16;
+  font-size: 2.25cqw;
+  color: #102157;
+  background: linear-gradient(120deg, #fff688, #ffbd24);
+  border: 0.18cqw solid #fff9;
+  border-top: 0.65cqw solid #fff9;
+  border-radius: 1.15cqw 1.15cqw 0 0;
+  box-shadow: inset 0 -0.5cqw #08164226;
+  font-variant-numeric: tabular-nums;
+}
+.place1 .athlete {
+  height: 13.5cqw;
+  animation: bounce 0.8s ease-in-out infinite;
+}
+.place2 .step {
+  height: calc(var(--height) - var(--drop));
+  background: linear-gradient(120deg, #fff, #9fbff3);
+}
+.place3 .step {
+  height: calc(var(--height) - 2 * var(--drop));
+  background: linear-gradient(120deg, #ffd8ac, #fe915c);
+}
+.place4 .step {
+  height: calc(var(--height) - 3 * var(--drop));
+  background: linear-gradient(120deg, #abfff5, #48cbdf);
 }
 .rank strong {
-  margin-left: auto;
+  font-size: 2.8cqw;
+  font-weight: 950;
 }
 .rank small {
-  color: #c6dbff;
+  font-size: 1.5cqw;
+  font-weight: 650;
 }
-.rank .face {
-  height: 5.1cqw;
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
 }
-.winner {
-  color: var(--yellow);
-  background: #0d2059;
-  border: 0.16cqw solid #ffdc55;
+.confetti i {
+  position: absolute;
+  top: -3cqw;
+  width: 0.65cqw;
+  height: 1.5cqw;
+  background: var(--yellow);
+  animation: fall 3.6s linear 3;
+}
+.confetti i:nth-child(3n) {
+  background: #40fff2;
+  animation-duration: 4.1s;
+}
+.confetti i:nth-child(3n + 1) {
+  background: #ff6a92;
+  animation-duration: 3.3s;
+}
+@keyframes bounce {
+  50% {
+    transform: translateY(-13%) rotate(5deg);
+  }
+}
+@keyframes fall {
+  to {
+    transform: translate(-5cqw, 110cqh) rotate(540deg);
+  }
 }
 #break {
   position: absolute;
@@ -507,6 +596,10 @@ h1 em {
   color: var(--yellow);
 }
 @media (prefers-reduced-motion: reduce) {
+  .confetti i,
+  .place1 .athlete {
+    animation: none;
+  }
   .card {
     transition: none;
   }
@@ -638,8 +731,7 @@ a svg {
   .finish h2 {
     font-size: 7cqw;
   }
-  .details p,
-  .previous {
+  .details p {
     font-size: 4.25cqw;
   }
   .details button,
@@ -649,23 +741,45 @@ a svg {
     border-radius: 3cqw;
     font-size: 4.25cqw;
   }
-  .who,
-  .rank {
+  .who {
     font-size: 4cqw;
   }
-  .who .face,
-  .rank .face {
+  .who .face {
     height: 11cqw;
   }
-  .rank {
-    gap: 2cqw;
-    border-radius: 3cqw;
+  #praise strong {
+    font-size: 4.25cqw;
   }
-  .rank small {
-    font-size: 3cqw;
+  #praise h2 {
+    font-size: 5cqw;
+  }
+  .finish {
+    inset: 16cqw 0 5cqw;
+    justify-content: center;
+    gap: min(9cqh, 10cqw);
   }
   .ranks {
-    gap: 1.7cqw;
+    width: 96%;
+  }
+  .rank {
+    --height: 31cqw;
+    --drop: 4cqw;
+    width: 31cqw;
+  }
+  .athlete {
+    height: 20cqw;
+  }
+  .place1 .athlete {
+    height: 24cqw;
+  }
+  .step {
+    font-size: 4.2cqw;
+  }
+  .rank strong {
+    font-size: 4.85cqw;
+  }
+  .rank small {
+    font-size: 3.15cqw;
   }
   .finish h2 .icon {
     width: 8cqw;
@@ -714,6 +828,16 @@ a svg {
   }
 }
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 1/1) {
+  .finish {
+    gap: clamp(3cqw, 50cqh - 47cqw, 10cqw);
+  }
+  .rank {
+    --height: 27cqw;
+    --drop: 3cqw;
+  }
+  .place1 .athlete {
+    height: 21cqw;
+  }
   .ready {
     flex-direction: row;
   }
