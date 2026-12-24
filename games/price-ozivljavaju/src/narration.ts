@@ -1,7 +1,6 @@
 import pages from "./story.json";
 
-// Keep the old local-only recording out of the site and offline cache.
-const clips = import.meta.glob<string>(["../assets/voice/*.mp3", "!../assets/voice/page4.mp3"], { eager: true, import: "default" });
+const clips = import.meta.glob<string>("../assets/voice/*.mp3", { eager: true, import: "default" });
 const numbers = ["one", "two", "three", "four", "five"];
 
 function clip(name: string) {

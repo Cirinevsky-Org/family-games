@@ -2,7 +2,7 @@
 
 Original illustrations and game scenes drawn with SVG and Canvas. Sound effects synthesized in the game with Web Audio.
 
-The Croatian prompts in `assets/voice/*.mp3` use original text written for the game and a synthetic voice generated with OpenAI Sound.
+The original Croatian prompts in `assets/voice/*.mp3` were generated with a saved synthetic adult voice in OpenAI GPT-Live.
 
 ## Magic Remote
 

@@ -46,14 +46,6 @@ button:active {
   background: #102135 url("../assets/shelf.webp") center / 100% 100% no-repeat;
   text-align: center;
 }
-.voice-credit {
-  position: absolute;
-  width: 100%;
-  bottom: 3%;
-  margin: 0;
-  font-size: max(12px, 3cqh);
-  text-shadow: 0 1px 3px #000;
-}
 h1 {
   position: absolute;
   top: 7%;
@@ -374,10 +366,6 @@ svg {
     font-size: min(14px, 6cqh);
     padding-block: 1cqh;
   }
-  .voice-credit {
-    bottom: 1.5%;
-    font-size: min(12px, 6cqh);
-  }
 }
 @media (max-aspect-ratio: 1/1) {
   #stage {
@@ -388,11 +376,6 @@ svg {
   #shelf {
     background-size: 140vw 100vw;
     background-color: transparent;
-  }
-  .voice-credit {
-    bottom: auto;
-    top: min(calc(50% + 52vw), 100dvh - 5vw);
-    font-size: 3.6vw;
   }
   h1 {
     top: calc(50% - 41vw);
