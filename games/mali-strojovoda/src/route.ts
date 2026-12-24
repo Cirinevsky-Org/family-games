@@ -1,6 +1,11 @@
 export const levels = ["Prva vožnja", "Skretnica", "Jesen u šumi", "Snježna dolina", "Nemoj pogaziti kravu", "Božićna vožnja"];
 export const farmLevel = 4;
 export const holidayLevel = 5;
+const engines = [
+  { speed: 225, acceleration: 140 },
+  { speed: 260, acceleration: 190 },
+  { speed: 290, acceleration: 240 },
+];
 export const villages = [
   "Medenjaci",
   "Ledeni dvorac",
@@ -23,9 +28,9 @@ export type Point = { x: number; y: number };
 export type Pose = Point & { angle: number };
 export type Kind = "pickup" | "delivery";
 export type Place = Pose & { name: (typeof towns)[number]; job: number; kind: Kind };
-export type Road = { points: Point[]; length: number; station?: Place; cow?: Cow; village?: Village };
+export type Road = { points: Point[]; length: number; station?: Place; cow?: Cow; village?: Village; drift?: boolean; tunnel?: boolean };
 export type Section = { ways: Road[]; selected: number };
-export type Bell = "start" | "stop" | "switch" | "done" | "win" | "pass" | "whistle" | "tick" | "arrival" | "station" | "horn";
+export type Bell = "start" | "stop" | "switch" | "done" | "win" | "pass" | "whistle" | "tick" | "arrival" | "horn";
 
 function path(point: (t: number) => Point, steps: number, station?: Place): Road {
   const points = [point(0)];
@@ -75,7 +80,8 @@ function makeRoute(level: number) {
   const first = 1960,
     second = 1900,
     link = 1060;
-  const length = straight + (level > 0 ? forkLength : 0) + (farm ? first + second : 0) + (holiday ? link + forkLength : 0);
+  const snow = level === 3 ? 1800 : 0;
+  const length = straight + (level > 0 ? forkLength : 0) + snow + (farm ? first + second : 0) + (holiday ? link + forkLength : 0);
   const add = (...ways: Road[]) => sections.push({ ways, selected: 0 });
   const station = (x: number, y: number, right: boolean): Place => {
     const job = stops.length;
@@ -93,6 +99,7 @@ function makeRoute(level: number) {
       field.cow = cow;
     }
     add(field);
+    return field;
   }
   if (farm) {
     meadow(0, straight, true, true);
@@ -122,10 +129,11 @@ function makeRoute(level: number) {
     add(main, branch);
   }
 
-  if (level > 0) fork(straight + (farm ? first : 0), true);
+  if (snow) meadow(straight, snow, true, false).drift = true;
+  if (level > 0) fork(straight + snow + (farm ? first : 0), true);
   if (farm) meadow(length - second, second, true, true);
   if (holiday) {
-    meadow(straight + forkLength, link, true, false);
+    meadow(straight + forkLength, link, true, false).tunnel = true;
     fork(length - forkLength, true, 2);
   }
   add(path((t) => ({ x: length + radius * Math.sin(t * Math.PI), y: radius - radius * Math.cos(t * Math.PI) }), 240));
@@ -136,6 +144,7 @@ function makeRoute(level: number) {
     fork(straight + forkLength, false, 6);
   }
   if (farm) meadow(straight + first, first, false, true);
+  if (snow) meadow(straight + snow, snow, false, false);
   const b = level > 1 ? straight : length;
   add(path((t) => ({ x: b * (1 - t), y: radius * 2 }), 1, holiday ? undefined : station(b / 2, radius * 2, false)));
   add(path((t) => ({ x: -radius * Math.sin(t * Math.PI), y: radius + radius * Math.cos(t * Math.PI) }), 240));
@@ -152,12 +161,16 @@ export class Trip {
   distance = 247;
   job = 0;
   readonly visited = new Set<number>();
+  readonly villagesSeen = new Set<Village>();
+  ploughDown = false;
+  ploughProgress = 0;
+  driftCleared = false;
   velocity = 0;
   clock = 0;
   travel = 0;
   loading = 0;
   hornTime = 0;
-  phase: "waiting" | "idle" | "run" | "align" | "exchange" | "won" = "idle";
+  phase: "waiting" | "idle" | "run" | "missed" | "reverse" | "align" | "exchange" | "won" = "idle";
   notice = "";
   noticeTime = 0;
   private target = 0;
@@ -202,6 +215,18 @@ export class Trip {
   get junction() {
     return this.approachingSwitch && this.remaining < 590 && this.remaining > 232 ? this.next : undefined;
   }
+  get needsSwitch() {
+    const fork = this.junction;
+    return !this.free && !!fork && fork.ways[fork.selected]!.station?.job !== this.job;
+  }
+  get snowAhead() {
+    return !!this.road.drift && !this.ploughDown && this.delta <= 760;
+  }
+  lowerPlough() {
+    if (!this.snowAhead || !this.active) return;
+    this.ploughDown = true;
+    this.sound("switch");
+  }
   get cowAhead() {
     const cow = this.road.cow;
     return cow && cow.progress < 1 && this.delta <= 744 ? cow : undefined;
@@ -221,7 +246,7 @@ export class Trip {
     return this.road.length / 2 - this.distance;
   }
   get prepareStop() {
-    return this.required && this.delta > 257 && this.delta < 540;
+    return this.required && this.delta > 257 && this.delta < 580;
   }
   get canStop() {
     return this.required && this.delta <= 257 && this.delta >= -155;
@@ -304,7 +329,11 @@ export class Trip {
     this.sound("switch");
   }
   command() {
-    if (this.phase === "idle") {
+    if (this.phase === "missed") {
+      this.phase = "reverse";
+      this.target = this.road.length / 2;
+      this.sound("start");
+    } else if (this.phase === "idle") {
       this.noticeTime = 0;
       this.phase = "run";
       this.sound("start");
@@ -329,14 +358,16 @@ export class Trip {
     const old = this.delta;
     this.distance += amount;
     this.travel += amount;
+    if (this.road.drift && this.delta <= -30) this.driftCleared = true;
+    if (this.road.village && old > 0 && this.delta <= 0) this.villagesSeen.add(this.road.village);
     if (this.required && !this.whistled && this.delta < 393) {
       this.whistled = true;
       this.sound("whistle");
     }
     if (this.required && old >= -155 && this.delta < -155) {
-      this.tell(this.goal.name + " čeka sljedeći krug.");
-      this.nextStop();
-      this.sound("pass");
+      this.phase = "missed";
+      this.velocity = 0;
+      this.sound("stop");
     }
     if (this.remaining < 0) {
       this.distance = -this.remaining;
@@ -350,51 +381,59 @@ export class Trip {
       }
     }
   }
+  private drivingSpeed() {
+    if (this.cowAhead) return Math.min(115, Math.sqrt(Math.max(0, 360 * (this.delta - cowClearance))));
+    if (this.road.drift && !this.driftCleared) return 115;
+    if (this.required && this.delta < 580) {
+      if (this.level === 0) return this.canStop ? 52 : 100;
+      return this.delta < -100 ? Math.max(30, (155 + this.delta) * 2.4) : platformSpeed;
+    }
+    if (this.approachingSwitch && this.remaining < 732 && this.remaining > 230) return switchSpeed;
+    const engine = engines[this.engine]!;
+    return this.free ? engine.speed * 0.72 : engine.speed;
+  }
   update(dt: number) {
     this.clock += dt;
     this.noticeTime -= dt;
     this.hornTime = Math.max(0, this.hornTime - dt);
+    if (this.ploughDown) this.ploughProgress = Math.min(1, this.ploughProgress + dt / 0.55);
     const animal = this.road.cow;
     if (animal?.leaving && animal.progress < 1) {
       animal.progress = Math.min(1, animal.progress + dt / 1.65);
       if (animal.progress === 1 && this.phase === "waiting") this.phase = "run";
     }
     if (this.phase === "run") {
-      const near = this.required && this.delta < 430 && this.delta > -170;
-      const slow = this.approachingSwitch && this.remaining < 732 && this.remaining > 230;
-      const cow = this.cowAhead;
-      const speed = cow
-        ? Math.min(115, Math.sqrt(Math.max(0, 360 * (this.delta - cowClearance))))
-        : near
-          ? platformSpeed
-          : slow
-            ? switchSpeed
-            : this.free
-              ? 185
-              : 260;
-      this.velocity += Math.max(-315 * dt, Math.min(190 * dt, speed - this.velocity));
-      // Clamp travel as well as braking speed. The front of the engine stays behind the animal until all four hooves have cleared the rails.
+      const speed = this.drivingSpeed();
+      this.velocity += Math.max(-315 * dt, Math.min(engines[this.engine]!.acceleration * dt, speed - this.velocity));
       const distance = this.velocity * dt;
-      if (cow && distance + 1 >= this.delta - cowClearance) {
+      if (this.cowAhead && distance + 1 >= this.delta - cowClearance) {
         this.move(Math.max(0, this.delta - cowClearance));
         this.velocity = 0;
         this.phase = "waiting";
         this.sound("stop");
-      } else this.move(distance);
-    } else if (this.phase === "align") {
-      const left = this.target - this.distance;
+      } else {
+        let limit = Infinity;
+        if (this.level === 0 && this.required) limit = this.delta;
+        if (this.level === 1 && this.needsSwitch) limit = this.remaining - 270;
+        if (this.road.drift && this.ploughProgress < 1) limit = this.delta - 320;
+        if (distance >= limit) {
+          this.move(Math.max(0, limit));
+          this.velocity = 0;
+        } else this.move(distance);
+      }
+    } else if (this.phase === "align" || this.phase === "reverse") {
+      const direction = this.phase === "reverse" ? -1 : 1;
+      const left = direction * (this.target - this.distance);
       this.velocity = Math.min(155, Math.sqrt(Math.max(0, 2 * 165 * left)));
       if (left < 1 || left <= this.velocity * dt) {
-        this.move(left);
+        this.move(direction * left);
         this.phase = "exchange";
         this.velocity = 0;
         this.loading = 0;
         this.sound("arrival");
-      } else this.move(this.velocity * dt);
+      } else this.move(direction * this.velocity * dt);
     } else if (this.phase === "exchange") {
-      const before = this.loading;
       this.loading += dt;
-      if (before < 0.94 && this.loading >= 0.94) this.sound("station");
       if (this.loading >= exchangeTime) {
         this.loading = 0;
         this.visited.add(this.job);

@@ -2,13 +2,22 @@ import { along, gap, tilt, shift, type Trip, type Point, type Section, type Plac
 import { landscape, oval, round, routeLine } from "./scenery";
 import { glow, routeIcon, villagesAlong } from "./christmas";
 import { crossing } from "./cow";
+import { winterTrack } from "./winter";
 type Brush = CanvasRenderingContext2D;
-function person(c: Brush, x: number, y: number, i: number) {
+function person(c: Brush, x: number, y: number, i: number, wave?: number) {
   const shirt = ["#ed4a39", "#3b8bd7", "#7f42ac", "#ffb614", "#20a075", "#f77332"][i]!;
   oval(c, x + 3, y + 1, 14, 5, "#5e422c62");
   for (const s of [-1, 1]) {
     round(c, x + s * 5 - 3, y - 10, 7, 10, 3, "#3d3947");
-    round(c, x + s * 10 - 3, y - 22, 7, 13, 3, shirt);
+    if (wave !== undefined && s === (i % 2 ? 1 : -1)) {
+      c.save();
+      c.translate(x + s * 8, y - 21);
+      c.scale(s, 1);
+      c.rotate(-0.88 + 0.39 * Math.sin(wave * 10 + i * 1.8));
+      round(c, -2, -4, 20, 8, 4, shirt);
+      oval(c, 19, 0, 5, 4, "#ffbf90");
+      c.restore();
+    } else round(c, x + s * 10 - 3, y - 22, 7, 13, 3, shirt);
   }
   round(c, x - 9, y - 27, 18, 19, 6, shirt);
   oval(c, x, y - 29, 11, 11, "#ffbf90");
@@ -18,6 +27,13 @@ function person(c: Brush, x: number, y: number, i: number) {
     oval(c, x, y - 39, 10, 6, "#d69423");
   }
   for (const sign of [-1, 1]) oval(c, x + sign * 4, y - 26, 1.5, 1.7, "#46332c");
+  if (wave !== undefined) {
+    c.beginPath();
+    c.arc(x, y - 25, 4, 0.5, Math.PI - 0.5);
+    c.strokeStyle = "#923e24";
+    c.lineWidth = 1.7;
+    c.stroke();
+  }
 }
 function crate(c: Brush, x: number, y: number, level: number) {
   if (level === 3) {
@@ -81,7 +97,8 @@ function activity(c: Brush, fx: Brush, trip: Trip, goal: Place) {
       const dest = trip.pose(seat >= 3 ? -gap : 0);
       c.globalAlpha = Math.min(1, (1 - q) * 4.5);
       const py = y - (board ? 89 : 127) + q * (board ? 55 : 93) + 2 * Math.sin(i + trip.clock * 4);
-      person(c, start + (dest.x - start) * q, py, Math.max(0, seat));
+      const waving = q === 0 && (served || moving || (current && trip.canStop));
+      person(c, start + (dest.x - start) * q, py, Math.max(0, seat), waving ? trip.clock : undefined);
       c.globalAlpha = 1;
     }
     for (let i = 0; i < group; i++) passenger(i, group, false, first ? t / 0.32 : t);
@@ -272,6 +289,7 @@ function drawJunction(c: Brush, trip: Trip, s: Section, lines: Path2D[]) {
 }
 export function createScene(trip: Trip, ground: Brush, fx: Brush) {
   const drawGround = landscape(trip);
+  const winterDetails = trip.winter ? winterTrack(trip) : undefined;
   const villages = trip.free ? villagesAlong(trip.map.sections.flatMap((s) => s.ways)) : [];
   const goalLines = trip.map.stops.map((g) => {
     const p = new Path2D();
@@ -339,6 +357,7 @@ export function createScene(trip: Trip, ground: Brush, fx: Brush) {
       crossing(ground, cow, trip.clock, trip.cowAhead === cow && !cow.leaving);
       ground.restore();
     }
+    winterDetails?.(ground, fx, view);
     effects(ground, fx, trip);
     ground.restore();
     fx.restore();

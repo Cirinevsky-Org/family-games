@@ -25,7 +25,7 @@ body {
 }
 #stage {
   aspect-ratio: 16/9;
-  position: absolute;
+  position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -242,8 +242,7 @@ svg {
   width: 100%;
   font-weight: 900;
 }
-.rank,
-.cleared {
+.rank {
   position: absolute;
   top: 1cqw;
   left: 1cqw;
@@ -255,11 +254,6 @@ svg {
   border-radius: 50%;
   width: 4.2cqw;
   height: 4.2cqw;
-}
-.cleared {
-  left: auto;
-  right: 1cqw;
-  color: #ffca1c;
 }
 .ticket {
   position: absolute;
@@ -316,8 +310,7 @@ svg {
   gap: 0.5em;
   font-size: 2.35cqw;
 }
-.levelBadge svg,
-.trophy svg {
+.levelBadge svg {
   color: #ffc41e;
   filter: drop-shadow(0 0.12em 0.04em #8b470f);
 }
@@ -439,7 +432,13 @@ svg {
   border-width: 0.17cqw;
   box-shadow: 0 0.25cqw 0.5cqw #031c4044;
 }
-#drive.ready {
+#info.switchHint {
+  top: 8.3cqw;
+  bottom: auto;
+  pointer-events: none;
+}
+#drive.ready,
+#junction.ready {
   outline: 0.45cqw solid #ffe12b;
   animation: glow 0.7s ease-in-out infinite alternate;
 }
@@ -511,9 +510,28 @@ svg {
   gap: 1.25cqw;
   width: 100%;
 }
-.trophy {
-  font-size: 5.5cqw;
-  margin: -0.6cqw 0;
+#album {
+  position: absolute;
+  left: 9cqw;
+  top: 1.15cqw;
+  font-size: 2.15cqw;
+  padding: 1cqw 1.65cqw;
+}
+#souvenir {
+  position: absolute;
+  top: 12cqw;
+  left: 45cqw;
+  pointer-events: none;
+  animation: souvenir 4s forwards;
+}
+@keyframes souvenir {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4cqw);
+  }
 }
 #stage[data-page="loading"] .panel {
   position: absolute;

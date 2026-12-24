@@ -1,4 +1,9 @@
 import type { Bell } from "./route";
+import diesel from "../assets/engines/diesel.mp3";
+import electric from "../assets/engines/electric.mp3";
+import steam from "../assets/engines/steam.mp3";
+import toot from "../assets/engines/toot.mp3";
+import whistle from "../assets/engines/whistle.mp3";
 import hornUrl from "../assets/truba.mp3";
 import musicUrl from "../assets/pruga.mp3";
 let music: HTMLAudioElement | undefined;
@@ -53,8 +58,12 @@ export function toggleAudio() {
   enabled = !enabled;
   if (enabled) {
     unlock();
+    if (selected !== undefined) loadHorn(selected);
     sound("tick");
-  } else void context?.suspend().catch(() => {});
+  } else {
+    stopMotor();
+    void context?.suspend().catch(() => {});
+  }
 }
 function note(freq: number, seconds: number, volume: number, type: OscillatorType, delay = 0, to = freq) {
   if (!enabled || !context) return;
@@ -82,19 +91,83 @@ function stationChime() {
     note(f * 3.94, 0.3, 0.026, "sine", delay);
   }
 }
-let hornSample: Promise<AudioBuffer> | undefined;
-export function loadHorn() {
-  const ctx = context;
-  if (!ctx) return;
-  if (!hornSample) {
-    hornSample = fetch(hornUrl)
-      .then((r) => r.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data));
-    void hornSample.catch(() => {
-      hornSample = undefined;
+const engines = [
+  { loop: steam, horn: whistle, idleRate: 0.35, fullRate: 0.93 },
+  { loop: diesel, horn: hornUrl, idleRate: 0.72, fullRate: 1.12 },
+  { loop: electric, horn: toot, idleRate: 0.46, fullRate: 0.92 },
+];
+let selected: number | undefined;
+let hornSample: Promise<AudioBuffer | undefined> | undefined;
+let motorSample: AudioBuffer | undefined;
+let loadingMotor: Promise<AudioBuffer | undefined> | undefined;
+let running: { source: AudioBufferSourceNode; gain: GainNode; speed: number } | undefined;
+
+async function sample(ctx: AudioContext, url: string) {
+  try {
+    const response = await fetch(url);
+    if (response.ok) return await ctx.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    // Missing audio should never interrupt a trip.
+  }
+}
+export function loadHorn(engine: number) {
+  if (engine !== selected) {
+    stopMotor();
+    stopHorn();
+    selected = engine;
+    hornSample = undefined;
+    motorSample = undefined;
+    loadingMotor = undefined;
+  }
+  if (!enabled || !context) return;
+  const sounds = engines[engine]!;
+  hornSample ??= sample(context, sounds.horn);
+  if (!motorSample && !loadingMotor) {
+    const request = sample(context, sounds.loop);
+    loadingMotor = request;
+    void request.then((buffer) => {
+      if (request !== loadingMotor) return;
+      loadingMotor = undefined;
+      motorSample = buffer;
     });
   }
-  return hornSample;
+}
+function stopMotor() {
+  if (!running || !context) return;
+  const { source, gain } = running;
+  running = undefined;
+  const now = context.currentTime;
+  gain.gain.setTargetAtTime(0, now, 0.014);
+  source.stop(now + 0.08);
+  if (!enabled) gain.disconnect();
+}
+export function motor(engine: number, speed: number) {
+  if (!enabled || !context || !effects || !motorSample || engine !== selected || speed <= 0 || document.hidden) {
+    stopMotor();
+    return;
+  }
+  if (running?.speed === speed) return;
+  const sounds = engines[engine]!;
+  const throttle = Math.min(1, speed / 260);
+  const rate = sounds.idleRate + (sounds.fullRate - sounds.idleRate) * throttle;
+  if (!running) {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = motorSample;
+    source.loop = true;
+    source.playbackRate.value = rate;
+    gain.gain.value = 0;
+    source.connect(gain).connect(effects);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start();
+    running = { source, gain, speed };
+  }
+  running.speed = speed;
+  running.source.playbackRate.setTargetAtTime(rate, context.currentTime, 0.05);
+  running.gain.gain.setTargetAtTime(0.06 + 0.12 * throttle, context.currentTime, 0.05);
 }
 let playingHorn: AudioBufferSourceNode | undefined;
 let hornRevision = 0;
@@ -104,9 +177,11 @@ export function stopHorn() {
   playingHorn = undefined;
 }
 async function horn() {
-  if (!enabled || !context || !effects || playingHorn) return;
+  if (!enabled || !context || !effects || playingHorn || selected === undefined) return;
   const rev = ++hornRevision;
-  const buffer = await loadHorn()?.catch(() => undefined);
+  hornSample ??= sample(context, engines[selected]!.horn);
+  const buffer = await hornSample;
+  if (!buffer && rev === hornRevision) hornSample = undefined;
   if (!buffer || rev !== hornRevision || !enabled) return;
   const node = context.createBufferSource(),
     gain = context.createGain();
@@ -121,7 +196,7 @@ async function horn() {
   node.start();
   playingHorn = node;
 }
-export function sound(event: Exclude<Bell, "station">) {
+export function sound(event: Bell) {
   if (event === "arrival") stationChime();
   else if (event === "horn") void horn();
   else if (event === "start" || event === "whistle") {

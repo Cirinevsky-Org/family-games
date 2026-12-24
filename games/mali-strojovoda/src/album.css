@@ -1,0 +1,137 @@
+#stage[data-page="album"] {
+  background: radial-gradient(ellipse at 50% 10%, #318eaf, #135474 55%, #0a2645);
+}
+#stage[data-page="album"] .sign span {
+  color: #ffce37;
+}
+.album {
+  position: absolute;
+  inset: 9.5cqw 6.5cqw 2.7cqw;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
+  margin: 0;
+  padding: 2cqw 1cqw 0.8cqw;
+  color: var(--ink);
+  background:
+    radial-gradient(#8f563119 0.08cqw, transparent 0.12cqw) center/1.35cqw 1.35cqw,
+    linear-gradient(#ffe8b8, #fff7dd 10%, #fff2cc 90%, #ffe6ae);
+  border: 0.3cqw solid #fff9db;
+  border-radius: 2.5cqw;
+  box-shadow:
+    0 0.35cqw #ca8b48,
+    0 0.6cqw #ffe3a2,
+    0 1.25cqw 0 0.3cqw #8c3a29,
+    0 1.7cqw 1.5cqw #071b4177;
+}
+.album::before {
+  content: "";
+  position: absolute;
+  top: -1.6cqw;
+  height: 3.8cqw;
+  width: 100%;
+  background:
+    radial-gradient(ellipse 0.52cqw 1.55cqw at 50% 45%, #ffe09b 41%, #c68845 75%, #6f4329 94%, transparent),
+    radial-gradient(circle at 50% 75%, #301f2c 0.65cqw, #cc8945 0.74cqw, transparent 0.84cqw);
+  background-size: 8.33% 100%;
+}
+.album li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75cqw;
+  font-size: 2cqw;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+.stamp {
+  position: relative;
+  width: 14.6cqw;
+  height: 14.6cqw;
+  transform: rotate(-7deg);
+}
+.album li:nth-child(even) .stamp {
+  transform: rotate(6deg);
+}
+.stamp .sticker,
+.prize .sticker {
+  width: 100%;
+  height: 100%;
+}
+.collected .sticker,
+.route .sticker,
+.prize .sticker {
+  border-radius: 50%;
+  box-shadow:
+    0 0.22cqw 0 #ab6e34,
+    0 0.52cqw 0.65cqw #45231955;
+}
+.missing .stamp {
+  border: 0.28cqw dashed #a88254;
+  border-radius: 50%;
+  background: #e8c78861;
+}
+.missing .sticker {
+  filter: grayscale(1);
+  opacity: 0.32;
+}
+.missing .stamp::after {
+  content: "?";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  color: #fff7de;
+  background: #70543c;
+  border: 0.25cqw solid #fff7de;
+  border-radius: 50%;
+  width: 4.1cqw;
+  height: 4.1cqw;
+  font-size: 3.2cqw;
+}
+.route .sticker {
+  position: absolute;
+  top: 0.7cqw;
+  right: 0.7cqw;
+  width: 5.7cqw;
+  height: 5.7cqw;
+  transform: rotate(9deg);
+}
+.prize {
+  position: relative;
+  width: 10cqw;
+  height: 10cqw;
+  margin: -0.7cqw 0;
+  pointer-events: none;
+}
+.prize .sticker {
+  position: relative;
+  transform: rotate(-7deg);
+  animation: stick 0.55s ease-out;
+}
+.prize > svg:first-child {
+  position: absolute;
+  left: -110%;
+  width: 320%;
+  height: 100%;
+  animation: scatter 0.65s 0.12s ease-out backwards;
+}
+@keyframes stick {
+  from {
+    transform: rotate(27deg) scale(0.2);
+  }
+  65% {
+    transform: rotate(-12deg) scale(1.13);
+  }
+}
+@keyframes scatter {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+  }
+}

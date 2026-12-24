@@ -72,6 +72,21 @@ function frame(p: Parts, len: number, paint: number) {
     for (const k of sides) p.drum(iron, s * (len / 2 + 4), 20, 20 * k, 5, 7, "x");
   }
 }
+function plough(p: Parts) {
+  for (const side of sides) {
+    p.box(iron, 10, 0, side * 19, 32, 7, 6);
+    // The wings meet 41 units ahead of the coupling and sweep back to the rail edges.
+    const wing = (colour: number, y: number, width: number, h: number) => {
+      p.part(new BoxGeometry(width, h, 60).rotateY((-side * Math.PI) / 6), colour, 26, y, side * 26);
+    };
+    wing(0xe43421, 0, 7, 35);
+    wing(iron, -16, 11, 5);
+    wing(gold, 16, 10, 5);
+    p.box(ink, 11, 14, side * 51, 5, 50, 5);
+    p.box(gold, 11, 36, side * 51, 7, 12, 7);
+    p.box(ivory, 11, 25, side * 51, 6, 8, 6);
+  }
+}
 function steam(p: Parts) {
   frame(p, 151, red);
   p.box(teal, -49, 48, 0, 49, 60, 64, 5);
@@ -197,6 +212,7 @@ export function createVehicles(canvas: HTMLCanvasElement) {
   scene.add(new HemisphereLight(0xfffeff, 0xdedffb, 1.95), light);
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.68 });
   const parts: BufferGeometry[] = [];
+  let blade: Mesh | undefined;
   let cars: Group[] = [],
     wheels: Mesh[] = [],
     loads: Mesh[] = [];
@@ -207,6 +223,7 @@ export function createVehicles(canvas: HTMLCanvasElement) {
     cars = [];
     wheels = [];
     loads = [];
+    blade = undefined;
   }
   function prepare(trip: Trip) {
     reset();
@@ -239,6 +256,11 @@ export function createVehicles(canvas: HTMLCanvasElement) {
     for (let i = 0; i < 3; i++) {
       const group = new Group();
       group.add(new Mesh(i ? wagon : head, material));
+      if (!i && trip.level === 3) {
+        plough(p);
+        blade = new Mesh(bake(), material);
+        group.add(blade);
+      }
       if (i) {
         for (const x of [-1, 0, 1]) {
           const m = new Mesh(load, material);
@@ -258,6 +280,11 @@ export function createVehicles(canvas: HTMLCanvasElement) {
     }
   }
   function draw(trip: Trip, view: Point) {
+    if (blade) {
+      const raised = 1 - trip.ploughProgress;
+      blade.position.set(79, 20 + 6 * raised, 0);
+      blade.rotation.z = raised * 0.75;
+    }
     cars.forEach((car, i) => {
       const pose = trip.pose((1 - i) * gap);
       car.position.set(pose.x - view.x, 0, pose.y - view.y);
