@@ -1,39 +1,7 @@
-const icons = {
-  back: "M20 12H4m7-7-7 7 7 7",
-  next: "M5 12h14m-7-7 7 7-7 7",
-  sound: "M3 9h4l5-5v16l-5-5H3z M16 9q3 3 0 6M19 5q7 7 0 14",
-  silent: "M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6",
-  full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
-  close: "M6 6l12 12M6 18 18 6",
-  minus: "M5 12h14",
-  plus: "M5 12h14M12 5v14",
-  play: "M7 4v16l13-8z",
-  pause: "M8 5v14m8-14v14",
-  reset: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
-  trail: "M11 20 4 3l17 7-7 2-3 8ZM15 14l6 7",
-  cup: "M6 4h12v5a6 6 0 0 1-12 0ZM6 6H2q0 6 5 6m11-6h4q0 6-5 6M12 15v5M7 21h10",
-  feather: "M4 20 16 8m-9 9Q3 10 12 4q6-3 9-1 0 5-2 8l-5 1 3 1q-5 6-10 4Z",
-  bolt: "M14 2 4 14h7l-1 8 10-13h-7Z",
-  home: "M3 11 12 3 21 11V21H15V14H9V21H3Z",
-};
-export function icon(name: keyof typeof icons) {
-  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
-}
-export const names = ["Lisica", "Panda", "Mačka", "Medić"];
-const fur = ["#ff842f", "#fffaf0", "#ffd052", "#b8764a"];
-function head(i: number) {
-  const color = fur[i]!;
-  const ears =
-    i % 2
-      ? `<circle cx="23" cy="27" r="15"/><circle cx="77" cy="27" r="15"/>`
-      : `<path d="M12 54 11 14Q13 7 40 29H60Q87 7 89 14L88 54Z" fill="${color}"/><path d="M18 42 17 22 32 34M82 42 83 22 68 34" fill="#e0574c"/>`;
-  return `<g fill="#28223a">${ears}
-  <path d="M8 59C8 7 92 7 92 59C92 99 8 99 8 59" fill="${color}"/>
-  ${i === 0 ? '<path d="M9 55Q30 53 50 71Q70 53 91 55C91 100 9 100 9 55" fill="#fff3cd"/>' : i === 1 ? '<ellipse cx="32" cy="54" rx="13" ry="15"/><ellipse cx="68" cy="54" rx="13" ry="15"/>' : '<ellipse cx="50" cy="68" rx="21" ry="14" fill="#ffebbb"/>'}
-  <circle cx="33" cy="53" r="6"/><circle cx="67" cy="53" r="6"/><circle cx="35" cy="51" r="2" fill="white"/><circle cx="69" cy="51" r="2" fill="white"/>
-  <path d="M43 63Q50 58 57 63Q50 76 43 63"/><path d="M43 71Q50 79 57 71" fill="none" stroke="#28223a" stroke-width="3" stroke-linecap="round"/>
-  </g>`;
-}
+import { fur, head, names } from "#shared/ui/animals";
+export { names } from "#shared/ui/animals";
+export { icon } from "#shared/ui/icons";
+
 export function face(i: number) {
   return `<svg class="face" viewBox="0 0 100 100" aria-label="${names[i]}"><circle cx="50" cy="50" r="48" fill="${["#ffdb79", "#5bdbdc", "#ff9fbc", "#9da5ff"][i]}" stroke="white" stroke-width="4"/>${head(i)}</svg>`;
 }

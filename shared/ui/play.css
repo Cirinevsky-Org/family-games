@@ -1,0 +1,22 @@
+[data-sound] .icon,
+[data-fullscreen] .icon {
+  width: 65%;
+  height: 65%;
+  display: block;
+  pointer-events: none;
+}
+
+[data-fullscreen][hidden] {
+  display: none;
+}
+
+body > .fps-counter {
+  position: fixed;
+  z-index: 999;
+  top: auto;
+  bottom: 3px;
+  left: 3px;
+  width: 5.5em;
+  height: 1.65em;
+  font-size: clamp(11px, 1.2vw, 22px);
+}

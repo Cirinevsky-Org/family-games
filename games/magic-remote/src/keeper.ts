@@ -1,3 +1,4 @@
+import { shuffled } from "#shared/engine/shuffle";
 import type { Factory } from "./sport";
 
 type Surface = CanvasRenderingContext2D;
@@ -303,17 +304,13 @@ function tally(c: Surface, results: boolean[], points: number) {
 
 export const keeper: Factory = (match) => {
   const field = stadium();
-  const shots: [number, number][] = [
+  const shots = shuffled<[number, number]>([
     [339, 367],
     [928, 272],
     [829, 505],
     [274, 244],
     [547, 265],
-  ];
-  for (let i = shots.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shots[i], shots[j]] = [shots[j]!, shots[i]!];
-  }
+  ]);
   const results: boolean[] = [];
   let shot = 0,
     points = 0,

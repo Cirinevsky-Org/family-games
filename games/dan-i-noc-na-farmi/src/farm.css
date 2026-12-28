@@ -1,0 +1,425 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: #3e3036;
+  font:
+    800 1rem/1.1 "Trebuchet MS",
+    system-ui,
+    sans-serif;
+  background: #a7cd66;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  --size: min(29vw, 39vh);
+  --control: clamp(42px, 8vmin, 82px);
+}
+button,
+a {
+  font: inherit;
+  color: inherit;
+  border: none;
+  padding: 0;
+  background: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  border-radius: 50%;
+}
+button:disabled {
+  pointer-events: none;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+header {
+  position: fixed;
+  inset: 2.5% 2.5% auto;
+  display: flex;
+  align-items: center;
+  gap: 1.4vmin;
+}
+header :is(button, a),
+h1,
+#tray button {
+  background: #fff8df;
+  border: solid max(2px, 0.4vmin) #805239;
+  box-shadow: 0 max(3px, 0.6vmin) #99552e;
+}
+header :is(button, a) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control);
+  height: var(--control);
+}
+.icon {
+  width: 63%;
+  height: 63%;
+}
+h1 {
+  margin: 0 auto;
+  padding: 0.42em 0.86em;
+  border-radius: 2em;
+  font-size: clamp(15px, 4.2vmin, 44px);
+  text-align: center;
+}
+#landscape,
+.hills,
+.shade,
+.stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#landscape {
+  background: linear-gradient(#6bd4ef, #ffefb6 45%);
+}
+#landscape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#695aab, #ffa273 29%, #ffd986 42%);
+  opacity: 0;
+}
+[data-phase="eggs"] #landscape::before {
+  opacity: 0.48;
+}
+:is([data-phase="sleep"], [data-phase="night"]) #landscape::before {
+  opacity: 1;
+}
+.shade {
+  background: #151851;
+  opacity: var(--dark);
+}
+.stars {
+  background:
+    radial-gradient(#fff 1.5px, transparent 2px) 2vw 0/14vw 13vh,
+    radial-gradient(#ffe49e 2px, transparent 3px) 0 3vh/11vw 16vh;
+  opacity: 0;
+}
+.sun,
+.moon,
+.clouds svg,
+.barn,
+.orchard,
+.flowers {
+  position: absolute;
+  height: auto;
+}
+.sun,
+.moon {
+  width: 14vmin;
+  aspect-ratio: 1;
+  top: 15%;
+  left: 24%;
+  border-radius: 50%;
+}
+.sun {
+  background: #ffe673;
+  box-shadow:
+    0 0 0 1.6vmin #fffead66,
+    0 0 0 3.5vmin #fff6a733;
+}
+.moon {
+  left: 68%;
+  opacity: 0;
+}
+[data-phase="eggs"] .sun {
+  translate: 18vw 5vh;
+}
+:is([data-phase="sleep"], [data-phase="night"]) .sun {
+  translate: 40vw 22vh;
+}
+:is([data-phase="sleep"], [data-phase="night"]) :is(.stars, .moon) {
+  opacity: 1;
+}
+.clouds svg {
+  width: 24vmin;
+  opacity: 0.81;
+  top: 17%;
+  left: 5%;
+}
+.clouds svg + svg {
+  top: 14%;
+  left: 63%;
+  width: 30vmin;
+}
+:is([data-phase="sleep"], [data-phase="night"]) .clouds {
+  opacity: 0.23;
+}
+.barn {
+  left: 4%;
+  bottom: 59%;
+  width: 39vmin;
+}
+.light {
+  fill: #443849;
+}
+:is([data-phase="sleep"], [data-phase="night"]) .light {
+  fill: #fff053;
+}
+.orchard {
+  right: 0;
+  bottom: 58%;
+  width: 44vmin;
+}
+.flowers {
+  width: 34vmin;
+  left: 2%;
+  bottom: -4%;
+}
+.flowers.right {
+  left: auto;
+  right: 1%;
+  transform: scaleX(-1);
+}
+#animals,
+#nests,
+#tray {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: auto 0 25%;
+  gap: min(3vw, 9vh);
+  pointer-events: none;
+}
+main button:enabled {
+  pointer-events: auto;
+}
+#animals button {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+.wish,
+.happy,
+.snore {
+  position: absolute;
+  top: -29%;
+  left: 50%;
+  translate: -50%;
+  width: 41%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.wish {
+  padding: 4%;
+  background: #fffdf2;
+  box-shadow: 0 0.7vmin #7d4a3b44;
+  border: solid max(2px, 0.4vmin) #755444;
+}
+.wish::after {
+  content: "";
+  position: absolute;
+  width: 27%;
+  height: 19%;
+  background: #fffdf2;
+  left: 37%;
+  bottom: -11%;
+  clip-path: polygon(0 0, 100% 0, 46% 100%);
+}
+.happy {
+  width: 33%;
+  top: -21%;
+}
+.snore {
+  width: 65%;
+  top: -17%;
+  color: #fff9ce;
+  text-shadow: 0 0.1em #372667;
+  font-size: calc(var(--size) * 0.14);
+  rotate: -12deg;
+}
+#tray {
+  bottom: 3.5%;
+  gap: 2.5vmin;
+}
+#tray button {
+  width: min(24vw, 17vh);
+  height: min(24vw, 17vh);
+  padding: 1.4vmin;
+}
+#tray button:disabled {
+  scale: 0.8;
+  opacity: 0.48;
+  filter: grayscale(0.8);
+}
+:is(button, a):focus-visible {
+  outline: solid max(3px, 0.65vmin) #17517a;
+  outline-offset: max(3px, 0.7vmin);
+  box-shadow: 0 0 0 max(3px, 0.7vmin) #fff;
+}
+#tray button:focus-visible {
+  border-color: #fff;
+}
+#animals button[aria-pressed="true"],
+#tray button[aria-pressed="true"] {
+  background: #ffe270;
+  box-shadow:
+    0 0 0 0.8vmin #fff2bd,
+    0 0 0 1.7vmin #ee832b;
+  scale: 1.04;
+}
+[data-phase="eggs"] #animals {
+  bottom: 43%;
+  scale: 0.62;
+  transform-origin: bottom;
+}
+#nests {
+  bottom: 26%;
+  gap: min(13vw, 20vh);
+}
+#nests button {
+  position: relative;
+  width: min(22vw, 21vh);
+  aspect-ratio: 1;
+}
+#nests button:nth-child(2) {
+  translate: 0 15%;
+}
+#nests svg + svg {
+  position: absolute;
+  inset: 0;
+}
+.basket {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  width: 31vmin;
+  height: 15vmin;
+  border: 1.4vmin solid #935326;
+  border-radius: 50% 50% 26% 26%;
+  background: #72422e;
+}
+.basket svg {
+  width: 10vmin;
+}
+.basket::after {
+  content: "";
+  position: absolute;
+  inset: 52% -1.6vmin -2vmin;
+  background: repeating-linear-gradient(45deg, #d08336 0 1.2vmin, #ffbd54 1.2vmin 2.5vmin);
+  border: 1vmin solid #935326;
+  border-radius: 0 0 5vmin 5vmin;
+}
+[data-phase="sleep"] #animals,
+[data-phase="night"] #animals {
+  bottom: 21%;
+}
+[data-phase="night"] #tray button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: auto;
+  height: auto;
+  padding: 0.48em 0.92em;
+  font-size: clamp(18px, 4.5vmin, 48px);
+  border-radius: 2em;
+}
+#tray .icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+@media (orientation: portrait) {
+  #animals {
+    bottom: 31%;
+  }
+  #nests {
+    bottom: 28%;
+  }
+  #tray {
+    bottom: 9%;
+  }
+  .barn {
+    width: 46vw;
+  }
+  .sun,
+  .moon {
+    width: 20vw;
+  }
+  .flowers {
+    bottom: -1%;
+    width: 48vw;
+  }
+  [data-phase="eggs"] #animals {
+    bottom: 48%;
+    scale: 0.74;
+  }
+  [data-phase="sleep"] #animals,
+  [data-phase="night"] #animals {
+    bottom: 30%;
+  }
+  .basket {
+    width: 43vw;
+    height: 21vw;
+  }
+}
+@media (hover: hover) {
+  button:enabled:hover,
+  a:hover {
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shade,
+  #landscape::before,
+  .stars,
+  .moon,
+  .sun,
+  .clouds,
+  #animals {
+    transition: all 1.2s ease;
+  }
+  button,
+  a {
+    transition: scale 0.16s ease;
+  }
+  .head {
+    animation: nod 4s ease-in-out infinite;
+    transform-origin: 50% 63%;
+  }
+  #animals button:nth-child(2) .head {
+    animation-delay: -2s;
+  }
+  #animals button:nth-child(3) .head {
+    animation-delay: -1s;
+  }
+  .wish,
+  .snore,
+  #nests button:enabled svg:first-child {
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  .happy,
+  .basket svg:last-child {
+    animation: pop 0.4s ease-out;
+  }
+}
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-7%);
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0;
+  }
+  65% {
+    scale: 1.18;
+  }
+}

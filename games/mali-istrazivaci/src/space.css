@@ -1,0 +1,457 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 74% 112%, #7b458f, transparent 63%), radial-gradient(ellipse at 12% 72%, #135b88, transparent 58%), #101b4d;
+  color: #fffce9;
+  font:
+    800 1rem/1.1 ui-rounded,
+    "Arial Rounded MT Bold",
+    "Trebuchet MS",
+    system-ui,
+    sans-serif;
+  user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+  --control: clamp(44px, 7vmin, 80px);
+  --edge: clamp(8px, 2.4vmin, 32px);
+  --gold: #ffda51;
+  --ink: #13234f;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 310' fill='%23c9efff'%3E%3Cpath d='M65 70q2 11 9 11-7 0-9 11-2-11-9-11 7 0 9-11M262 208q2 10 8 10-6 0-8 10-2-10-8-10 6 0 8-10'/%3E%3Cg opacity='.7'%3E%3Ccircle cx='180' cy='43' r='2'/%3E%3Ccircle cx='308' cy='113' r='2'/%3E%3Ccircle cx='153' cy='217' r='2'/%3E%3Ccircle cx='46' cy='257' r='1'/%3E%3Ccircle cx='77' cy='291' r='2'/%3E%3Ccircle cx='285' cy='60' r='1'/%3E%3Ccircle cx='294' cy='245' r='1'/%3E%3Ccircle cx='22' cy='145' r='2'/%3E%3Ccircle cx='109' cy='114' r='1'/%3E%3Ccircle cx='106' cy='167' r='1.5'/%3E%3Ccircle cx='181' cy='128' r='1'/%3E%3Ccircle cx='227' cy='139' r='2'/%3E%3Ccircle cx='236' cy='281' r='1'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: clamp(235px, 33vw, 560px);
+  opacity: 0.8;
+}
+
+button,
+a {
+  background: none;
+  font: inherit;
+  color: inherit;
+  border: none;
+  padding: 0;
+  border-radius: 100vw;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+:focus-visible {
+  outline: max(3px, 0.5vmin) solid var(--gold);
+  outline-offset: 4px;
+}
+svg {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+header {
+  position: fixed;
+  z-index: 3;
+  top: var(--edge);
+  inset-inline: var(--edge);
+  display: flex;
+  gap: var(--edge);
+}
+header :is(a, button):not([hidden]) {
+  width: var(--control);
+  height: var(--control);
+  display: grid;
+  place-items: center;
+  background: #162d5e;
+  border: 2px solid #a7cff2;
+  box-shadow: 0 4px #0f173d;
+}
+header svg {
+  width: 60%;
+}
+[data-sound] {
+  margin-left: auto;
+}
+main {
+  position: relative;
+  text-align: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+h1,
+h2 {
+  position: relative;
+  margin: 0;
+  font-weight: 1000;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0 0.065em #253271,
+    0 0.1em #131d4b;
+}
+h1 {
+  font-size: min(7vw, 10dvh);
+}
+h1 em {
+  color: var(--gold);
+  font-style: normal;
+}
+.atlas {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  grid-template-rows: 25% 51% 24%;
+}
+.atlas::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 128%;
+  height: 45%;
+  border: 0.4vmin dashed #9ee8ff52;
+  border-radius: 50%;
+  rotate: -10deg;
+}
+.orbit {
+  width: min(94vw, 161dvh);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  position: relative;
+}
+.orbit button {
+  display: grid;
+  gap: 1.6vmin;
+  width: min(23vw, 35dvh);
+  justify-items: center;
+  outline: none;
+}
+.orbit button > svg {
+  animation: drift 6s ease-in-out infinite;
+  border-radius: 100%;
+  box-shadow:
+    0 1.2vmin 0 #14194755,
+    0 0 4vmin #4cb5fc44;
+}
+.orbit button:nth-child(2) > svg {
+  animation-delay: -2s;
+}
+.orbit button:nth-child(3) > svg {
+  animation-delay: -4s;
+}
+.orbit button:focus-visible > svg {
+  outline: 0.6vmin solid var(--gold);
+  outline-offset: 0.6vmin;
+}
+.orbit span,
+.again,
+.guide strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(16px, min(2.5vw, 4dvh), 58px);
+  background: #fff9db;
+  color: var(--ink);
+  padding: 0.36em 0.74em;
+  border-radius: 2em;
+  box-shadow: 0 0.17em #15215f;
+  font-weight: 900;
+}
+.orbit span svg,
+.again svg {
+  width: 0.9em;
+}
+.orbit span svg:not(.icon) {
+  color: #19745a;
+}
+.orbit button:focus-visible span,
+.again {
+  background: var(--gold);
+}
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 2vmin;
+  rotate: -4deg;
+}
+.guide svg {
+  width: min(16vw, 16dvh);
+  rotate: 36deg;
+}
+.guide strong {
+  position: relative;
+  font-size: min(4vw, 4dvh);
+  background: #b7f9ff;
+  padding: 0.55em 1em;
+}
+.guide strong::before {
+  position: absolute;
+  content: "";
+  left: -0.28em;
+  width: 0.6em;
+  height: 0.6em;
+  rotate: 45deg;
+  background: inherit;
+}
+h2 {
+  font-size: min(5vw, 8dvh);
+  line-height: calc(2 * var(--edge) + var(--control));
+}
+.flight section {
+  position: absolute;
+  top: max(20%, calc(2 * var(--edge) + var(--control)));
+  inset-inline: 0;
+  bottom: 1%;
+}
+.route {
+  height: 100%;
+  stroke: #d4fcffab;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 14;
+  fill: none;
+}
+.route path {
+  vector-effect: non-scaling-stroke;
+}
+.tall {
+  display: none;
+}
+.point,
+.ship {
+  position: absolute;
+  translate: -50% -50%;
+  left: var(--x);
+  top: var(--y);
+}
+.point {
+  width: min(12vw, 19dvh);
+  min-width: 50px;
+}
+.point:enabled > svg,
+.surface section button:enabled > svg {
+  animation: pulse 2s infinite;
+}
+.ship {
+  z-index: 1;
+  width: min(13vw, 22dvh);
+  rotate: 50deg;
+  transition:
+    left 0.52s,
+    top 0.52s,
+    rotate 0.15s,
+    scale 0.51s ease-in;
+  pointer-events: none;
+}
+button.planet {
+  width: min(18vw, 33dvh);
+}
+.landing {
+  scale: 0;
+}
+button.found {
+  opacity: 0.35;
+  scale: 0.5;
+}
+.surface {
+  background: linear-gradient(transparent 15%, var(--sky) 61%);
+}
+.surface p {
+  margin: 0 auto;
+  max-width: min(36em, 92vw);
+  font-size: clamp(15px, min(2.8vw, 5dvh), 56px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.horizon {
+  position: absolute;
+  bottom: 0;
+  height: 56%;
+}
+.surface section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  position: absolute;
+  left: 2%;
+  width: 96%;
+  top: 51%;
+  translate: 0 -50%;
+}
+.surface section button {
+  position: relative;
+  width: min(23vw, 20dvh);
+  background: #fffbe2;
+  border: 0.7vmin solid #324c80;
+  box-shadow: 0 0.8vmin #15235966;
+}
+.surface button span {
+  position: absolute;
+  width: 38%;
+  bottom: -5%;
+  right: -4%;
+  background: #087c58;
+  border-radius: 50%;
+}
+.rover {
+  position: absolute;
+  top: 73%;
+  left: 11%;
+  width: min(21vw, 22dvh);
+  translate: -50% -50%;
+  transition: left 0.7s;
+}
+.rover.scanning::before {
+  content: "";
+  position: absolute;
+  bottom: 70%;
+  left: 18%;
+  width: 81%;
+  height: 14dvh;
+  background: linear-gradient(#71ffe24d, #55fff3);
+  clip-path: polygon(0 0, 100% 0, 58% 100%, 45% 100%);
+  animation: scan 1s both;
+}
+.rover svg {
+  position: relative;
+}
+.rolling svg {
+  animation: bump 0.14s linear infinite;
+}
+.again {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  translate: -50%;
+  font-size: max(16px, 4dvh);
+}
+
+@media (hover: hover) {
+  button:enabled:hover,
+  header a:hover {
+    scale: 1.05;
+  }
+  .orbit button:hover span {
+    background: var(--gold);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .flight section {
+    top: 17%;
+  }
+  .wide {
+    display: none;
+  }
+  .tall {
+    display: block;
+  }
+  .ship {
+    width: 23vw;
+    rotate: var(--launch, 54deg);
+  }
+  .point,
+  .ship {
+    left: var(--tx);
+    top: var(--ty);
+  }
+  .point {
+    width: 19vw;
+  }
+  button.planet {
+    width: 28vw;
+  }
+  .surface p {
+    font-size: min(4.9vw, 4.2dvh);
+  }
+  .again {
+    font-size: 5vw;
+  }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  h2 {
+    font-size: 7vw;
+    line-height: 1;
+    margin-top: calc(2 * var(--edge) + var(--control));
+    margin-bottom: 2dvh;
+  }
+  .flight section {
+    top: 25%;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .atlas {
+    padding-top: calc(2 * var(--edge) + var(--control));
+    grid-template-rows: 14% 67% 19%;
+  }
+  h1 {
+    font-size: 10vw;
+  }
+  .orbit {
+    width: 96%;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 2dvh;
+  }
+  .orbit button {
+    width: min(35vw, 22dvh);
+  }
+  .orbit button:last-child {
+    grid-column: 1/-1;
+  }
+  .orbit span,
+  .guide strong {
+    font-size: min(5.5vw, 3.3dvh);
+  }
+  .guide svg {
+    width: min(22vw, 11dvh);
+  }
+}
+@media (orientation: portrait) and (max-height: 490px) {
+  .surface h2 {
+    font-size: 4vw;
+    margin: 0;
+    line-height: calc(2 * var(--edge) + var(--control));
+  }
+  .surface p {
+    font-size: 3.9dvh;
+  }
+}
+@keyframes drift {
+  50% {
+    translate: 0 -1.4vmin;
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 0.88;
+  }
+}
+@keyframes bump {
+  50% {
+    translate: 0 -3%;
+  }
+}
+@keyframes scan {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  65% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rover.scanning::before {
+    display: none;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
