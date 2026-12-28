@@ -20,6 +20,7 @@ body {
   height: min(56.25vw, 100vh);
   isolation: isolate;
   overflow: hidden;
+  overflow: clip;
   container-type: size;
   background: radial-gradient(ellipse at 42% 48%, #275dc2 0, #173580 58%, #0b194b 95%);
 }
@@ -540,6 +541,10 @@ h1 em {
 .hud .face {
   height: 4.25cqw;
 }
+#stage .fps-counter {
+  left: 64cqw;
+  top: 1.7cqw;
+}
 #stage:is([data-mode="play"], [data-mode="test"]) #tools {
   top: 1.08cqw;
   right: 2cqw;
@@ -798,6 +803,10 @@ a svg {
   }
   .hud .face {
     height: 10cqw;
+  }
+  #stage .fps-counter {
+    left: 3cqw;
+    top: 16cqw;
   }
   #hint {
     bottom: auto;

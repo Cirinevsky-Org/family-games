@@ -16,7 +16,18 @@
         <img src="/icon-192.png" alt="" width="72" height="72" />
         <span>Family <em>Games</em></span>
       </h1>
-      <p class="menu-label" id="choose">Choose a game</p>
+      <div class="menu-bar">
+        <p class="menu-label" id="choose">Choose a game</p>
+        <button id="fps" type="button" role="switch" aria-checked="false" aria-label="Show FPS in games">
+          FPS <span class="switch"></span>
+        </button>
+        <button id="fullscreen" type="button" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+          </svg>
+          <span>Full screen</span>
+        </button>
+      </div>
       <ul class="menu-games" id="games" aria-labelledby="choose"></ul>
       <p class="menu-version" id="version"></p>
     </main>

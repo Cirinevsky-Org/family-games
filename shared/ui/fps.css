@@ -1,0 +1,31 @@
+.fps-counter {
+  position: absolute;
+  z-index: 1;
+  left: 1.3cqw;
+  top: 8.3cqw;
+  width: 9.5cqw;
+  height: 3.2cqw;
+  border: 0.16cqw solid #fff2cf;
+  border-radius: 2em;
+  background: #0c2446;
+  color: #fff2cf;
+  font:
+    800 1.8cqw/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fps-counter:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+
+@container (max-aspect-ratio: 1/1) {
+  .fps-counter {
+    width: 18cqw;
+    height: 5.5cqw;
+    font-size: 3.2cqw;
+  }
+}

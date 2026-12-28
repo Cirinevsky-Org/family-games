@@ -1,5 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
+import { fpsEnabled, saveFpsSetting } from "#shared/ui/fps";
+import { rememberFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
 import { siteVersion } from "#shared/ui/version";
 import "./menu.css";
 
@@ -22,6 +24,9 @@ const games = Object.entries(gameInfoByPath)
   .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 const list = document.querySelector<HTMLUListElement>("#games");
+const menu = document.querySelector<HTMLElement>(".menu")!;
+const fps = document.querySelector<HTMLButtonElement>("#fps")!;
+const fullscreen = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 
 if (!list) throw new Error("The menu page has no #games list.");
 
@@ -36,6 +41,7 @@ for (const game of games) {
   const link = document.createElement("a");
   link.className = "menu-card";
   link.href = `games/${game.id}/`;
+  link.addEventListener("click", rememberFullscreen);
 
   const preview = previews[`./previews/${game.id}.webp`];
   if (preview) {
@@ -72,6 +78,34 @@ for (const game of games) {
   list.append(item);
 }
 
+let temporaryFps: boolean | undefined;
+function showFpsSetting() {
+  fps.setAttribute("aria-checked", String(temporaryFps ?? fpsEnabled()));
+}
+showFpsSetting();
+window.addEventListener("pageshow", showFpsSetting);
+window.addEventListener("storage", showFpsSetting);
+fps.onclick = () => {
+  const enabled = fps.getAttribute("aria-checked") !== "true";
+  fps.setAttribute("aria-checked", String(enabled));
+  // Some TV browsers block storage. In that case carry the choice in the game links.
+  temporaryFps = saveFpsSetting(enabled) ? undefined : enabled;
+  for (const link of list.querySelectorAll("a")) link.search = temporaryFps === undefined ? "" : `?fps=${Number(enabled)}`;
+};
+
+fullscreen.hidden = !document.fullscreenEnabled;
+document.addEventListener("fullscreenchange", () => {
+  fullscreen.querySelector("span")!.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+});
+fullscreen.onclick = async () => {
+  try {
+    await toggleFullscreen();
+  } catch {
+    fullscreen.hidden = true;
+    fps.focus();
+  }
+};
+
 const keyboard = createKeyboard();
 list.querySelector("a")?.focus({ preventScroll: true });
 window.addEventListener("keydown", (event) => {
@@ -79,5 +113,5 @@ window.addEventListener("keydown", (event) => {
   const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
   if (!dx && !dy) return;
   event.preventDefault();
-  navigateFocus(list, dx, dy);
+  navigateFocus(menu, dx, dy);
 });

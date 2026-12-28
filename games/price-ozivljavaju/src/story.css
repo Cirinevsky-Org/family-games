@@ -338,6 +338,10 @@ svg {
 #back {
   left: 2cqw;
 }
+#stage .fps-counter {
+  left: 2cqw;
+  top: max(8.3cqw, 3cqh + 48px);
+}
 #tools {
   right: 2cqw;
   display: flex;
@@ -450,6 +454,11 @@ svg {
   #tools .round,
   #back {
     width: clamp(39px, 11vw, 57px);
+  }
+  #stage .fps-counter {
+    left: auto;
+    right: 2cqw;
+    top: calc(4cqh + clamp(39px, 11vw, 57px));
   }
   #chapter {
     font-size: min(4vw, 2.85dvh);

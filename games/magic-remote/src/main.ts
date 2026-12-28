@@ -1,5 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
+import { createFpsCounter } from "#shared/ui/fps";
+import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
 import { athlete, face, icon, names, poster } from "./art";
 import { unlock, sound, say, praisePlayer, silence, toggle } from "./audio";
 import { bowling } from "./bowling";
@@ -22,6 +24,7 @@ const sports = [
 const animal = ["Fox", "Panda", "Cat", "Bear"];
 const element = (id: string) => document.getElementById(id)!;
 const stage = element("stage");
+const fps = createFpsCounter(stage);
 const shell = element("shell");
 const field = element("field") as HTMLCanvasElement;
 const brush = field.getContext("2d", { alpha: false })!;
@@ -70,19 +73,27 @@ element("audio").onclick = () => {
   if (on) sound("tick");
   if (mode === "play" && !paused) field.focus();
 };
-element("full").hidden = !document.fullscreenEnabled;
-element("full").innerHTML = icon("full");
-element("full").onclick = async () => {
+const full = element("full");
+function updateFullscreenLabel() {
+  full.title = document.fullscreenElement ? "Smanji prikaz" : "Cijeli zaslon";
+  full.setAttribute("aria-label", full.title);
+}
+resumeFullscreenOnClick();
+full.hidden = !document.fullscreenEnabled;
+full.innerHTML = icon("full");
+updateFullscreenLabel();
+document.addEventListener("fullscreenchange", updateFullscreenLabel);
+full.onclick = async () => {
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
+    await toggleFullscreen();
     if (mode === "play" && !paused) field.focus();
   } catch {
-    element("full").hidden = true;
+    full.hidden = true;
   }
 };
 function screen(name: string, html: string, focus: string) {
   cancelAnimationFrame(timer);
+  fps.reset();
   playing = undefined;
   test = undefined;
   paused = false;
@@ -168,6 +179,7 @@ function ready() {
 }
 function report(score: number, message: string) {
   if (!playing || praiseTime) return;
+  fps.reset();
   points[player]!.push(score);
   const praise = element("praise");
   praise.innerHTML = `${face(player)}<div><strong>${names[player]} · ${score} / 30</strong><h2>${message}</h2></div>`;
@@ -255,6 +267,7 @@ function pause() {
     playing.cancel?.();
     silence();
     cancelAnimationFrame(timer);
+    fps.reset();
     element("continue").focus();
   } else {
     field.focus();
@@ -319,6 +332,7 @@ function frame(now: number) {
     const dy = keyboard.axis(["ArrowUp", "KeyW"], ["ArrowDown", "KeyS"]);
     if (dx || dy) aim(x + dx * dt * 860, y + dy * dt * 680);
   }
+  fps.frame(now);
   brush.save();
   playing?.draw(brush, dt);
   test?.draw(brush, dt);

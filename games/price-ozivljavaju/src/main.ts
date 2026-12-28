@@ -1,5 +1,7 @@
 import { createKeyboard } from "#shared/input/keyboard";
 import { navigateFocus } from "#shared/input/focus";
+import { createFpsCounter } from "#shared/ui/fps";
+import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
 import { createSound } from "./sound";
 import { createStage } from "#shared/engine/stage";
 import { createAdventure } from "./adventure";
@@ -13,6 +15,7 @@ import "./story.css";
 const element = (id: string) => document.getElementById(id)!;
 const button = (id: string) => element(id) as HTMLButtonElement;
 const stage = element("stage");
+const fps = createFpsCounter(stage);
 const view = element("view");
 const action = button("action");
 const book = button("book");
@@ -133,14 +136,14 @@ window.addEventListener("pageshow", suspend);
 function resizeIcon() {
   icon(expand, document.fullscreenElement ? "exit" : "full", document.fullscreenElement ? "Smanji prikaz" : "Cijeli zaslon");
 }
+resumeFullscreenOnClick();
 if (document.fullscreenEnabled) {
   expand.hidden = false;
   resizeIcon();
   document.addEventListener("fullscreenchange", resizeIcon);
   expand.onclick = async () => {
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
+      await toggleFullscreen();
       focusPrimary();
     } catch {
       expand.hidden = true;
@@ -180,6 +183,7 @@ function focusPrimary() {
 }
 
 function shelf() {
+  fps.reset();
   page = "shelf";
   stage.dataset.page = page;
   stage.style.removeProperty("--glow");
@@ -241,6 +245,7 @@ chapterButtons = pages.map((data, i) => {
 });
 choices.replaceChildren(...chapterButtons);
 chapters.onclick = () => {
+  fps.reset();
   chapterButtons.forEach((b, i) => b.setAttribute("aria-current", String(current === i)));
   contents.showModal();
   chapterButtons[current]!.focus();
@@ -379,6 +384,7 @@ function createGame() {
     },
     () => {
       if (page === "shelf" || contents.open) return;
+      fps.frame();
       if (page === "trail" && activity) renderer.render(activity.scene, activity.camera);
       else renderer.render(scene, camera);
     },

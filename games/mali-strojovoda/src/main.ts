@@ -1,5 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
+import { createFpsCounter } from "#shared/ui/fps";
+import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
 import engines from "../assets/lokomotive.webp";
 import wagons from "../assets/vagoni.webp";
 import { icon, vignette, type Icon } from "./art";
@@ -20,6 +22,8 @@ const stage = el("stage"),
   screen = el("screen"),
   tools = el("utilities");
 const keyboard = createKeyboard();
+const fps = createFpsCounter(stage);
+resumeFullscreenOnClick();
 const landscapeCanvas = canvas("land"),
   effectsCanvas = canvas("effects");
 const names = ["Parna", "Dizelska", "Električna"];
@@ -69,8 +73,7 @@ function updateTools() {
   if (el("full"))
     btn("full").onclick = async () => {
       try {
-        if (isFull()) await document.exitFullscreen();
-        else await document.documentElement.requestFullscreen();
+        await toggleFullscreen();
       } catch {
         btn("full").hidden = true;
       }
@@ -106,6 +109,7 @@ function leave() {
 }
 function reset(p: typeof page) {
   cancelAnimationFrame(timer);
+  fps.reset();
   motor(engine, 0);
   silence();
   stopHorn();
@@ -386,6 +390,7 @@ function refresh(t: Trip, replay = false) {
 }
 function frame(now: number) {
   if (!trip || !view || !models || paused || page !== "play") return;
+  fps.frame(now);
   const dt = last ? Math.min(0.075, (now - last) / 1000) : 0;
   last = now;
   trip.update(dt);
@@ -405,6 +410,7 @@ function frame(now: number) {
   timer = requestAnimationFrame(frame);
 }
 function modal(title: string, sub: string, buttons: string, won = false) {
+  fps.reset();
   el("buttons").hidden = true;
   el("info").hidden = true;
   el("modal").innerHTML = `<section class="veil" role="dialog" aria-modal="true" aria-label="${title}">
