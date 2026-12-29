@@ -19,7 +19,7 @@ export function pebble(color: number, x: number, y: number, z: number, detail = 
 }
 
 // Bake the small, rigid parts into one draw call. Each part belongs to this batch.
-export function batch(parts: T.Group) {
+export function batch(parts: T.Group, material: T.Material = new T.MeshLambertMaterial({ vertexColors: true })) {
   const pieces: T.BufferGeometry[] = [];
   parts.updateMatrixWorld();
   parts.traverse((part) => {
@@ -38,5 +38,5 @@ export function batch(parts: T.Group) {
   });
   const result = mergeGeometries(pieces);
   for (const piece of pieces) piece.dispose();
-  return new T.Mesh(result, new T.MeshLambertMaterial({ vertexColors: true }));
+  return new T.Mesh(result, material);
 }

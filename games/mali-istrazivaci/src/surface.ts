@@ -3,17 +3,30 @@ import { radius, sites, type World } from "./expedition";
 import { batch, pebble, random, shape } from "./shapes";
 
 const axis = new T.Vector3(0, 1, 0);
+const sand = new T.Color(0xffbb67);
 const hill = new T.Vector3(0.58, 0.64, -0.5).normalize();
 export function height(world: World, up: T.Vector3) {
   const { x, y, z } = up;
   const waves = Math.sin(9 * x + 2 * z) * Math.cos(8 * z + 3 * y) + 0.4 * Math.cos(16 * x - 7 * y) * Math.sin(17 * z);
   let h = radius + waves * 0.9 + Math.max(0, 1 - up.distanceTo(hill)) * 1.6;
   const d = up.distanceTo(sites[0]!) * radius;
-  if (world.name === "Mjesec") h += 0.85 * Math.exp(-((d - 4) ** 2) / 2) - 1.2 * Math.exp((-d * d) / 10);
+  if (world.name === "Mjesec" || world.name === "Merkur" || world.name === "Vesta") {
+    const rim = world.name === "Vesta" ? 7 : 4;
+    h += 1.15 * Math.exp(-((d - rim) ** 2) / 2) - 1.2 * Math.exp((-d * d) / 10);
+    if (world.name === "Merkur") h -= 2.2 * (1 - T.MathUtils.smoothstep(up.distanceTo(sites[2]!) * radius, 2, 6));
+    if (world.name === "Vesta") h += 0.9 * Math.sin(x * 63 + z * 24) * Math.max(0, 1 - up.distanceTo(sites[1]!) * 4);
+  }
+  if (world.name === "Venera") h += 3 * (1 - T.MathUtils.smoothstep(d, 3.8, 6.6));
   if (world.name === "Zemlja") h = T.MathUtils.lerp(radius - 2.7, h, T.MathUtils.smoothstep(d, 5.2, 9));
   if (world.name === "Mars") {
     const volcano = up.distanceTo(sites[1]!) * radius;
     h += 5.2 * (1 - T.MathUtils.smoothstep(volcano, 1, 7)) - 1.4 * Math.exp((-volcano * volcano) / 2);
+    const canyon = sites[3]!;
+    h -=
+      3 *
+      (1 - T.MathUtils.smoothstep(Math.abs(x - canyon.x) * radius, 1.3, 4)) *
+      (1 - T.MathUtils.smoothstep(Math.abs(z - canyon.z) * radius, 6, 11));
+    h += 1.35 * Math.cos(z * 43 + x * 14) * Math.max(0, 1 - up.distanceTo(sites[4]!) * 4);
   }
   return h;
 }
@@ -28,7 +41,14 @@ function terrain(world: World) {
   const position = land.getAttribute("position");
   land.deleteAttribute("uv");
   const shades = new T.Uint8BufferAttribute(position.count * 3, 3, true);
-  const colors = world.name === "Mjesec" ? [0x8692b3, 0xc0cce2] : world.name === "Mars" ? [0xbf4835, 0xffac66] : [0x4ab657, 0xb7dc4e];
+  const colors =
+    world.name === "Mjesec"
+      ? [0x8692b3, 0xc0cce2]
+      : world.name === "Mars"
+        ? [0xbf4835, 0xffac66]
+        : world.name === "Zemlja"
+          ? [0x4ab657, 0xb7dc4e]
+          : [world.shadow, world.color];
   const low = new T.Color(colors[0]),
     high = new T.Color(colors[1]);
   const unit = new T.Vector3(),
@@ -42,6 +62,15 @@ function terrain(world: World) {
       if (world.name === "Zemlja" && h < radius - 0.8) tint.set(0xffda83);
       if (world.name === "Mars" && h > radius + 1.6) tint.set(h > radius + 3.9 ? 0x762038 : 0xb83f25);
       if (world.name === "Mjesec" && unit.distanceTo(sites[0]!) < 0.073) tint.set(0x67759d);
+      if (world.name === "Mjesec" && unit.distanceTo(sites[3]!) < 0.16) tint.multiplyScalar(0.32);
+      if (world.name === "Mars" && h < radius - 1.6) tint.set(0x762038);
+      if (world.name === "Mars" && unit.distanceTo(sites[4]!) < 0.2) tint.lerp(sand, 0.4);
+      if (world.name === "Merkur") {
+        const distance = unit.distanceTo(sites[0]!);
+        const angle = Math.atan2(unit.x, unit.z - sites[0]!.z);
+        if (distance < 0.22 && distance > 0.075 && Math.sin(angle * 14) > 0.48) tint.set(0xfde4b5);
+        if (unit.distanceTo(sites[2]!) < 0.09) tint.set(0x271f32);
+      }
     }
     shades.setXYZ(i, tint.r, tint.g, tint.b);
   }
@@ -61,6 +90,96 @@ function tree(group: T.Group, size: number) {
 
 function landmark(group: T.Group, world: World, index: number) {
   switch (world.stops[index]!.item) {
+    case "lander":
+      group.add(
+        shape(new T.CylinderGeometry(1.3, 1.45, 1.5, 8), 0xffb521, 0, 1.65),
+        shape(new T.CylinderGeometry(1, 1.2, 0.25, 8), 0xf3faff, 0, 2.52),
+      );
+      for (const x of [-1, 1])
+        for (const z of [-1, 1]) {
+          const leg = shape(new T.CylinderGeometry(0.08, 0.11, 2.6, 6), 0xf4f5ff, 1.2 * x, 0.9, 1.2 * z);
+          leg.rotation.set(-z * 0.49, 0, x * 0.49);
+          group.add(leg, shape(new T.CylinderGeometry(0.3, 0.48, 0.25, 8), 0xffa526, 1.72 * x, 0.04, 1.72 * z));
+        }
+      break;
+    case "flowers":
+      for (let i = 0; i < 16; i++) {
+        const x = 2.4 * Math.sin(i * 2.4) * Math.sqrt(i / 16),
+          z = 2.4 * Math.cos(i * 2.4) * Math.sqrt(i / 16);
+        const y = 1 + 0.6 * Math.sin(i * 5);
+        group.add(shape(new T.CylinderGeometry(0.07, 0.1, y + 1, 5), 0x198f42, x, (y - 1) / 2, z));
+        for (let j = 0; j < 6; j++) {
+          const petal = pebble(i % 2 ? 0xff497a : 0xffffff, 0.2, 0.22, 0.17);
+          petal.position.set(x + 0.29 * Math.sin((j * Math.PI) / 3), y + 0.29 * Math.cos((j * Math.PI) / 3), z);
+          group.add(petal);
+        }
+        const middle = pebble(0xffbf22, 0.23, 0.23, 0.23);
+        middle.position.set(x, y, z);
+        group.add(middle);
+      }
+      break;
+    case "peaks":
+    case "caloris":
+      for (let i = 0; i < 10; i++) {
+        const snow = world.name === "Zemlja";
+        const r = snow ? 2 : 6;
+        const h = snow ? 4 + (i % 3) * 1.5 : 2 + (i % 3);
+        const x = Math.sin(i * 0.628) * r,
+          z = Math.cos(i * 0.628) * r;
+        group.add(shape(new T.ConeGeometry(2, h + 2, 6), snow ? 0x6878a4 : 0x887567, x, h / 2 - 2, z));
+        if (snow) group.add(shape(new T.ConeGeometry(0.79, (h + 2) * 0.38, 6), 0xeaffff, x, h - 1 - (h + 2) * 0.18, z));
+      }
+      break;
+    case "cliffs":
+    case "folds":
+      for (let i = -3; i <= 3; i++) {
+        const cliffs = world.name === "Merkur";
+        const ridge = pebble(cliffs ? 0x977965 : 0xc56621, 0.9, cliffs ? 3 + 0.4 * Math.sin(i * 3) : 0.75, cliffs ? 1.6 : 4);
+        ridge.position.set(i, 0, Math.sin(i));
+        group.add(ridge);
+        if (!cliffs) {
+          const cross = pebble(0xe2923a, 4, 0.78, 0.85);
+          cross.position.z = i;
+          group.add(cross);
+        }
+      }
+      break;
+    case "heat":
+      group.add(
+        shape(new T.CylinderGeometry(0.34, 0.34, 4, 12), 0xffeed3, 0, 1.8),
+        shape(new T.SphereGeometry(0.68, 12, 8), 0xff301d, 0, 0.62),
+        shape(new T.CylinderGeometry(0.13, 0.13, 3, 8), 0xff301d, 0, 2, 0.29),
+      );
+      for (let i = 0; i < 6; i++) group.add(shape(new T.BoxGeometry(0.33, 0.07, 0.07), 0x613342, 0.32, 1.45 + i * 0.36, 0.26));
+      break;
+    case "dawn":
+      group.translateY(-1.25);
+      group.rotateY(-0.83);
+      group.add(
+        shape(new T.BoxGeometry(1.45, 1.7, 1.5), 0xffb838, 0, 4),
+        shape(new T.CylinderGeometry(1.18, 0.36, 0.51, 12), 0xf8f8ff, 0, 5),
+      );
+      for (const side of [-1, 1])
+        for (let i = 0; i < 4; i++) {
+          group.add(
+            shape(new T.BoxGeometry(1.04, 0.12, 2.1), 0x2461bc, side * (1.3 + i * 1.1), 4.15),
+            shape(new T.BoxGeometry(1.1, 0.07, 2.26), 0xc3e6ff, side * (1.3 + i * 1.1), 4.08),
+          );
+        }
+      break;
+    case "shade":
+      for (let i = -2; i <= 2; i++) {
+        const frost = pebble(0xbdeaff, 1, 0.31, 0.8);
+        frost.position.set(i, 0.15, Math.sin(i * 4));
+        group.add(frost);
+      }
+      break;
+    case "basin":
+      group.add(shape(new T.ConeGeometry(2, 3.8, 8), 0x887684, 0, 0.87));
+      break;
+    case "dome":
+      group.add(shape(new T.CylinderGeometry(1.2, 1.45, 0.16, 16), 0x99401b, 0, 0.12));
+      break;
     case "crater":
       break;
     case "foot":
@@ -82,12 +201,13 @@ function landmark(group: T.Group, world: World, index: number) {
       group.add(shape(new T.CylinderGeometry(1.25, 1.35, 0.18, 12), 0x652634, 0, 0.1));
       break;
     case "ice":
+    case "fragments":
     case "stones":
       for (let i = 0; i < 9; i++) {
-        const ice = index === 2;
+        const ice = world.stops[index]!.item === "ice";
         const size = 0.7 + random() * 1.6;
         const rock = pebble(
-          ice ? (i % 2 ? 0xccffff : 0x61cdff) : i % 2 ? 0xe45124 : 0x8e3037,
+          ice ? (i % 2 ? 0xccffff : 0x61cdff) : world.name === "Vesta" ? 0x645066 : i % 2 ? 0xe45124 : 0x8e3037,
           size * 0.8,
           size * (ice ? 1.7 : 0.85),
           size * 0.7,
@@ -108,9 +228,10 @@ function landmark(group: T.Group, world: World, index: number) {
     case "tree":
       tree(group, 5);
       break;
+    case "acid":
     case "cloud":
       for (let i = -2; i <= 2; i++) {
-        const cloud = pebble(0xffffff, 1.9, 1.8 - Math.abs(i) * 0.42, 1.55, 1);
+        const cloud = pebble(world.name === "Venera" ? 0xffe98a : 0xffffff, 1.9, 1.8 - Math.abs(i) * 0.42, 1.55, 1);
         cloud.position.set(i * 1.35, 3.65, 0);
         group.add(cloud);
       }
@@ -119,6 +240,8 @@ function landmark(group: T.Group, world: World, index: number) {
 }
 
 export function surface(world: World) {
+  const darkRock = new T.Color(world.shadow).getHex();
+  const lightRock = new T.Color(world.color).getHex();
   const result = new T.Group();
   const props = new T.Group();
   function place(up: T.Vector3) {
@@ -128,13 +251,13 @@ export function surface(world: World) {
     props.add(group);
     return group;
   }
-  sites.forEach((up, i) => landmark(place(up), world, i));
+  world.stops.forEach((_, i) => landmark(place(sites[i]!), world, i));
   for (let i = 0; i < 150; i++) {
     const up = new T.Vector3((random() - 0.5) * 0.85, 1, -random() * 0.5).normalize();
     if (sites.some((site) => site.distanceTo(up) < 0.15) || Math.abs(up.x) < 0.06) continue;
     const size = 0.1 + random() * 0.3;
     const group = place(up);
-    const color = world.name === "Mars" ? 0xd7502e : world.name === "Mjesec" ? 0x7986a4 : 0x149e53;
+    const color = world.name === "Mars" ? 0xd7502e : world.name === "Zemlja" ? 0x149e53 : darkRock;
     if (world.name === "Zemlja" && i % 11 === 0) tree(group, 2.4);
     else group.add(pebble(color, size, size * 0.76, size));
   }
@@ -158,8 +281,8 @@ export function surface(world: World) {
               ? 0x9d392b
               : 0xde5937
             : i % 2
-              ? 0x727d99
-              : 0x9fabcd;
+              ? darkRock
+              : lightRock;
       const rock = pebble(color, size, size * 0.65, size * 0.82);
       rock.rotation.y = a;
       group.add(rock);

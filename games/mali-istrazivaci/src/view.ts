@@ -1,6 +1,6 @@
 import * as T from "three";
 import { createStage } from "#shared/engine/stage";
-import { cruise, drive, Expedition, sites, worlds, type World } from "./expedition";
+import { cruise, drive, Expedition, locations, orbitTilt, radius, worlds, type World } from "./expedition";
 import { height, groundLevel, surface } from "./surface";
 import { space } from "./space";
 import { rocket, rover } from "./vehicles";
@@ -53,7 +53,18 @@ export function createView(root: HTMLElement, trip: Expedition) {
   shadow.rotation.x = -Math.PI / 2;
   car.add(shadow);
   scene.add(orbit, sky, ship, car, sun, ambient, earth);
-  const landscapes = new Map<World, T.Group>();
+  let landscape: T.Group | undefined;
+  const closeups = planets.map((body, i) => {
+    const world = worlds[i]!;
+    if (!world.orbit) return;
+    const copy = body.clone();
+    copy.position.setScalar(0);
+    copy.rotation.set(orbitTilt, 0, 0);
+    copy.scale.setScalar(39 / world.radius);
+    copy.visible = false;
+    scene.add(copy);
+    return copy;
+  });
   const aim = new T.Vector3(),
     eye = new T.Vector3(),
     heading = new T.Vector3(),
@@ -68,31 +79,40 @@ export function createView(root: HTMLElement, trip: Expedition) {
   function frame(dt: number, transition = 0) {
     const { up, forward, world, position } = trip;
     if (previous !== world) {
-      if (previous) landscapes.get(previous)!.visible = false;
-      if (world) {
-        let ground = landscapes.get(world);
-        if (!ground) {
-          ground = surface(world);
-          landscapes.set(world, ground);
-          scene.add(ground);
-        }
-        ground.visible = true;
+      if (landscape) {
+        scene.remove(landscape);
+        landscape.traverse((part) => {
+          if (part instanceof T.Mesh) {
+            part.geometry.dispose();
+            part.material.dispose();
+          }
+        });
+        landscape = undefined;
       }
+      if (world && !world.orbit) {
+        landscape = surface(world);
+        scene.add(landscape);
+      }
+      closeups.forEach((body, i) => {
+        if (body) body.visible = world === worlds[i];
+      });
       scene.background = world ? new T.Color(world.sky) : null;
-      scene.fog = world ? new T.Fog(world.name === "Mjesec" ? 0x383965 : world.sky, 14, 55) : null;
+      scene.fog = world && !world.orbit ? new T.Fog(world.name === "Mjesec" ? 0x383965 : world.sky, 14, 55) : null;
       previous = world;
       bank = zoom = 0;
     }
     const moon = world?.name === "Mjesec";
-    car.visible = !!world;
-    orbit.visible = ship.visible = !world;
+    car.visible = !!world && !world.orbit;
+    ship.visible = !car.visible;
+    orbit.visible = !world;
     earth.visible = moon;
-    sky.visible = !world || moon;
+    sky.visible = !world || world.orbit || moon || world.name === "Merkur" || world.name === "Vesta";
     dome.visible = !sky.visible;
     if (dome.visible) {
       const mars = world?.name === "Mars";
-      skyMaterial.uniforms.top!.value.set(mars ? 0xbd3c52 : 0x1686e9);
-      skyMaterial.uniforms.base!.value.set(mars ? 0xffcd86 : 0xd9fcff);
+      const venus = world?.name === "Venera";
+      skyMaterial.uniforms.top!.value.set(mars ? 0xbd3c52 : venus ? 0xb7601b : 0x1686e9);
+      skyMaterial.uniforms.base!.value.set(mars ? 0xffcd86 : venus ? 0xffdf83 : 0xd9fcff);
       dome.quaternion.setFromUnitVectors(T.Object3D.DEFAULT_UP, up);
     }
     time += dt;
@@ -106,7 +126,7 @@ export function createView(root: HTMLElement, trip: Expedition) {
     camera.up.copy(up);
     right.crossVectors(forward, up);
     sun.position.copy(up).multiplyScalar(5).addScaledVector(right, -4).addScaledVector(forward, -2);
-    if (world) {
+    if (world && !world.orbit) {
       const h = groundLevel(world, up);
       car.position.copy(up).multiplyScalar(h + 0.07);
       car.up.copy(up);
@@ -124,19 +144,32 @@ export function createView(root: HTMLElement, trip: Expedition) {
       aim.copy(car.position).addScaledVector(forward, 5.6).addScaledVector(up, 0.25);
       earth.position.copy(eye).addScaledVector(up, -14).addScaledVector(forward, 155).addScaledVector(right, 72);
     } else {
-      drift(position, zoom);
       heading.copy(forward).applyAxisAngle(right, trip.elevation);
-      ship.position.copy(position);
-      if (!reduced.matches) ship.position.y += Math.sin(time * 2.15) * 0.065;
+      ship.up.copy(up);
+      if (world) ship.position.copy(up).multiplyScalar(radius);
+      else ship.position.copy(position);
+      if (!reduced.matches) ship.position.addScaledVector(up, Math.sin(time * 2.15) * 0.065);
       ship.lookAt(aim.copy(ship.position).sub(heading));
       ship.rotateZ(-bank * 0.54);
       jets.scale.z = 0.46 + power * 0.91 + (reduced.matches ? 0 : Math.sin(time * 35) * 0.055);
-      eye
-        .copy(position)
-        .addScaledVector(heading, -9.1 - tall * 5 - approach * 3)
-        .addScaledVector(up, 2.56 + tall * 1.6);
-      aim.copy(position).addScaledVector(heading, 15).addScaledVector(up, 1.12);
-      for (const body of planets) body.rotation.y = time * 0.035;
+      if (world) {
+        eye
+          .copy(ship.position)
+          .addScaledVector(up, 8 + tall + approach * 6)
+          .addScaledVector(forward, -10 - tall * 3);
+        aim.copy(ship.position).addScaledVector(forward, 6).addScaledVector(up, -6.5);
+      } else {
+        drift(position, zoom);
+        eye
+          .copy(position)
+          .addScaledVector(heading, -9.1 - tall * 5 - approach * 3)
+          .addScaledVector(up, 2.56 + tall * 1.6);
+        aim.copy(position).addScaledVector(heading, 15).addScaledVector(up, 1.12);
+        for (const [index, body] of planets.entries()) {
+          const planet = worlds[index]!;
+          body.rotation.y = (planet.orbit ? Math.PI : 0) + time * (planet.name === "Venera" ? -0.035 : 0.035);
+        }
+      }
     }
     camera.position.copy(eye).addScaledVector(right, -bank * 0.8);
     camera.lookAt(aim);
@@ -146,11 +179,15 @@ export function createView(root: HTMLElement, trip: Expedition) {
 
     for (const [index, cue] of cues.entries()) {
       if (world) {
-        const site = sites[index]!;
-        point.copy(site).multiplyScalar(height(world, site) + [2, 5, 5][index]!);
-        if (site.dot(up) < 0.87) {
-          point.projectOnPlane(up).normalize().multiplyScalar(20).add(car.position).addScaledVector(up, 3);
-        }
+        if (index >= world.stops.length) break;
+        const site = locations(world)[index]!;
+        point.copy(site).multiplyScalar(world.orbit ? radius - 8 : height(world, site) + (index === 0 ? 2 : 5));
+        if (site.dot(up) < (world.orbit ? 0.5 : 0.87))
+          point
+            .projectOnPlane(up)
+            .normalize()
+            .multiplyScalar(20)
+            .addScaledVector(up, radius + 3);
       } else {
         const body = worlds[index]!;
         point.copy(body.center);

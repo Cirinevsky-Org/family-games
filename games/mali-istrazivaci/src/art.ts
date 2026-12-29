@@ -13,6 +13,17 @@ const face = `
   <g fill="#fc5975" opacity=".68"><ellipse cx="61" cy="119" rx="11" ry="6"/><ellipse cx="139" cy="119" rx="11" ry="6"/></g>`;
 
 const features = {
+  Sunce: '<g fill="#ff8517"><circle cx="65" cy="61" r="13"/><circle cx="47" cy="76" r="7"/><circle cx="133" cy="148" r="16"/></g>',
+  Merkur:
+    '<g fill="#7b6964" stroke="#f8debf" stroke-width="4"><circle cx="60" cy="62" r="23"/><circle cx="140" cy="150" r="18"/><circle cx="136" cy="46" r="10"/></g>',
+  Venera: '<path d="M5 110Q90 75 110 42T200 5M14 155Q105 126 222 45" fill="none" stroke="#ffefb3" stroke-width="17"/>',
+  Vesta: '<path d="M10 80 46 21 86 37 53 89zM98 163 147 130 174 143 163 182z" fill="#624e52"/>',
+  Jupiter:
+    '<path d="M0 49Q100 71 200 49M0 128Q100 149 200 128M0 169H200" fill="none" stroke="#b65631" stroke-width="18"/><ellipse cx="145" cy="141" rx="26" ry="15" fill="#e74928" stroke="#ffebce" stroke-width="5"/>',
+  Saturn: '<path d="M0 49Q100 71 200 49M0 128Q100 149 200 128" fill="none" stroke="#ffecb3" stroke-width="17"/>',
+  Uran: '<path d="M54 0Q82 100 54 200M150 0Q178 100 150 200" fill="none" stroke="#aff9ff" stroke-width="10"/>',
+  Neptun:
+    '<ellipse cx="136" cy="60" rx="35" ry="13" fill="#2b57b0"/><path d="M0 129Q100 173 200 127" fill="none" stroke="#9cdfff" stroke-width="8"/>',
   Mjesec: `
     <g fill="#7188ae" stroke="#e6f4ff" stroke-width="3">
       <ellipse cx="53" cy="55" rx="22" ry="16" transform="rotate(-40 53 55)"/>
@@ -51,7 +62,8 @@ export function globe(world: World) {
       <path fill="#321261" opacity=".27" d="M15 135Q159 219 169 28l47 100-85 100-91-27z"/>
       <path fill="none" stroke="white" opacity=".74" stroke-width="7" stroke-linecap="round" d="M31 64q14-26 40-35m15-4 7-1"/>
     </g>
-    ${face}`,
+    ${face}
+    ${id === "Saturn" ? '<path d="M21 89C-48 150 171 105 183 49" stroke="#ffe8af" stroke-width="12" fill="none" transform="translate(0 43)"/>' : ""}`,
     200,
   );
 }
@@ -97,7 +109,7 @@ export const tick = picture(
   '<path d="m18 54 21 20 44-50" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>',
 );
 
-export const objects: Record<Item, string> = {
+const objects = {
   crater: picture(
     '<ellipse cx="50" cy="55" rx="46" ry="30" fill="#92a8d7"/><ellipse cx="50" cy="49" rx="43" ry="26" fill="#d2e0fa"/><ellipse cx="50" cy="47" rx="34" ry="18" fill="#4a5185"/><path fill="#7189bd" d="M21 57q30-20 58 0-29 17-58 0"/>',
   ),
@@ -125,4 +137,65 @@ export const objects: Record<Item, string> = {
   cloud: picture(
     '<g fill="#86cafa"><circle cx="27" cy="55" r="22"/><circle cx="50" cy="44" r="29"/><circle cx="73" cy="55" r="22"/><rect x="26" y="59" width="49" height="18"/></g><path fill="#e1fbff" d="M6 57q15-24 31-13 9-27 33-21-42-31-54 15z"/>',
   ),
+  lander: picture(
+    '<path d="M37 50 14 92m49-42 23 42M5 92h21m48 0h21" stroke="#fff" stroke-width="7"/><path fill="#ffb632" d="M20 31 40 14h20l20 17v33H20z"/><path fill="#d97818" d="M45 31h30v27H45z"/>',
+  ),
+  peaks: picture(
+    '<path fill="#689ac5" d="M1 88 34 29 47 49 67 11 99 88Z"/><path fill="#fff" d="M51 42 67 11 82 48 69 40 61 48ZM22 51 34 29 43 45 34 41Z"/>',
+  ),
+  flowers: picture(
+    '<path d="M50 46v51" stroke="#79c841" stroke-width="10"/><path fill="#94e85a" d="M50 87Q10 92 11 68Q42 63 50 87M50 91Q61 63 92 69Q78 96 50 91"/><path fill="#ff6081" d="M50 16C73-12 103 31 76 41C98 67 61 82 50 62C23 86 5 54 24 41C-3 15 34-1 50 16"/><circle fill="#ffda40" cx="50" cy="38" r="15"/>',
+  ),
+  heat: picture(
+    '<path d="M50 20V73" stroke="white" stroke-width="28" stroke-linecap="round"/><circle cx="50" cy="74" r="23" fill="white"/><path d="M50 29V72" stroke="#ff421c" stroke-width="12" stroke-linecap="round"/><circle cx="50" cy="74" r="16" fill="#ff421c"/>',
+  ),
+  rings: picture(
+    '<circle cx="50" cy="50" r="32" fill="#ffd689"/><path d="M18 45C-44 112 139 33 77 25" stroke="#fff1d2" fill="none" stroke-width="8"/>',
+  ),
+  hexagon: picture('<path d="M6 50 28 12H72L94 50 72 88H28Z" fill="#4597aa" stroke="#fff0b5" stroke-width="8"/>'),
+  light: picture(
+    '<circle cx="50" cy="50" r="31" fill="#ffbd2b"/><circle cx="50" cy="50" r="41" fill="none" stroke="#ffef80" stroke-dasharray="9 12.5" stroke-width="12"/>',
+  ),
+  loop: picture(
+    '<path d="M10 80C0-14 100-14 90 80" fill="none" stroke="#ff8126" stroke-width="14"/><path d="M25 80C25 8 75 8 75 80" fill="none" stroke="#ffe05e" stroke-width="8"/>',
+  ),
+  spot: picture(
+    '<ellipse cx="50" cy="50" rx="45" ry="28" fill="#ff7040" stroke="#ffce91" stroke-width="8"/><ellipse cx="50" cy="50" rx="30" ry="14" fill="#b7391e"/>',
+  ),
+  sunspots: picture(
+    '<circle cx="50" cy="50" r="42" fill="#ffb222"/><g fill="#803219"><circle cx="38" cy="40" r="11"/><circle cx="68" cy="60" r="8"/><circle cx="47" cy="68" r="5"/></g>',
+  ),
+  wind: picture(
+    '<path d="M8 37H55C91 37 63-4 49 16M5 54H76C107 54 85 29 82 34M19 70H56C87 70 66 99 57 88" stroke="#bbfaff" fill="none" stroke-width="9" stroke-linecap="round"/>',
+  ),
+  dunes: picture('<path d="M2 80Q17 10 54 43T98 52V88H2" fill="#ffbe67"/><path d="M1 71Q38 86 62 52T99 44V89H1" fill="#d06c2b"/>'),
 };
+
+const illustrations: Record<Item, string> = {
+  ...objects,
+  mare: objects.crater,
+  canyon: objects.mountain,
+  rays: objects.crater,
+  cliffs: objects.peaks,
+  shade: objects.ice,
+  caloris: objects.crater,
+  dome: objects.mountain,
+  acid: objects.cloud,
+  folds: objects.dunes,
+  basin: objects.crater,
+  grooves: objects.dunes,
+  fragments: objects.stones,
+  dawn: rocket,
+  belts: objects.wind,
+  giant: objects.earth,
+  gas: objects.cloud,
+  faint: objects.rings,
+  tilt: objects.ice,
+  methane: objects.cloud,
+  dark: objects.spot.replace("#ff7040", "#3070bb").replace("#b7391e", "#16298d"),
+  far: star,
+};
+
+export function illustration(item: Item) {
+  return illustrations[item];
+}

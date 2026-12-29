@@ -14,6 +14,7 @@ export function sound() {
   let enabled = true;
   let paused = true;
   let pending: Line | undefined;
+  let text = "";
   let queued: Line | undefined;
   let context: AudioContext | undefined;
   let engine: OscillatorNode | undefined;
@@ -51,9 +52,18 @@ export function sound() {
     }
     queued = undefined;
     pending = line;
+    text = fallback;
     if (!enabled || paused) return;
+    voice.pause();
+    window.speechSynthesis?.cancel();
+    const clip = clips["../assets/" + line + ".mp3"];
+    if (!clip) {
+      music.volume = 0.36;
+      speak(fallback);
+      return;
+    }
     music.volume = 0.105;
-    voice.src = clips["../assets/" + line + ".mp3"]!;
+    voice.src = clip;
     void voice.play().catch((error) => {
       if (error.name === "AbortError") return;
       music.volume = 0.36;
@@ -77,8 +87,9 @@ export function sound() {
     if (context) void context.resume().catch(() => {});
     void music.play().catch(() => {});
     if (pending) {
-      if (voice.src.endsWith(clips["../assets/" + pending + ".mp3"]!)) void voice.play().catch(() => {});
-      else narrate(pending);
+      const clip = clips["../assets/" + pending + ".mp3"];
+      if (clip && voice.src.endsWith(clip)) void voice.play().catch(() => {});
+      else narrate(pending, text);
     }
   }
   document.querySelector("[data-sound]")!.addEventListener("click", () => {
@@ -97,6 +108,13 @@ export function sound() {
   }
   return {
     narrate,
+    dismiss(item: Item) {
+      if (pending !== item) return;
+      pending = undefined;
+      voice.pause();
+      window.speechSynthesis?.cancel();
+      music.volume = 0.36;
+    },
     cue,
     motor,
     launch: () => playTone(87, 410, 0.65, 0, "triangle"),

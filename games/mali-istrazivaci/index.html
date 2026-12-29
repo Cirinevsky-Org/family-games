@@ -14,7 +14,7 @@
     <header>
       <a href="../../" aria-label="Sve igre"></a>
       <button id="pause" aria-label="Stanka" hidden></button>
-      <div id="progress" hidden></div>
+      <button id="progress" hidden></button>
       <button data-sound></button>
       <button data-fullscreen></button>
     </header>
@@ -38,8 +38,10 @@
       <h2>Stanka</h2>
       <button class="primary" id="resume">Nastavi</button>
       <div id="choices"></div>
-      <button id="leave">Poleti</button>
-      <button id="restart">Ispočetka</button>
+      <div class="options">
+        <button id="leave">Poleti</button>
+        <button id="restart">Ispočetka</button>
+      </div>
     </section>
     <div id="fade"></div>
     <script type="module" src="./src/main.ts"></script>

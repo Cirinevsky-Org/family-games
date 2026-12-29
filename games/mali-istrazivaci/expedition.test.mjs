@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Expedition, worlds, sites, drive, radius } from "./src/expedition.ts";
+import { Expedition, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
   for (let i = 0; i < seconds * fps; i++) trip.move(1 / fps, thrust, turn, lift);
@@ -31,7 +31,7 @@ test("steering overrides assistance and altitude remains controllable", () => {
   assert.ok(trip.position.y < 0);
 });
 
-test("all worlds and all sites are reachable in either order, even after launch and revisiting", () => {
+test("the original routes still work after launch and revisiting", () => {
   for (const order of [
     [0, 1, 2],
     [2, 1, 0],
@@ -63,6 +63,62 @@ test("all worlds and all sites are reachable in either order, even after launch 
       assert.equal(trip.near, -1);
     }
     assert.equal(trip.found.size, 9);
+  }
+});
+
+test("assisted flight reaches every destination from every launch, including obstructed routes", () => {
+  for (const fps of [10, 60]) {
+    for (const from of [undefined, ...worlds]) {
+      for (const [i, to] of worlds.entries()) {
+        const trip = new Expedition();
+        trip.world = from;
+        trip.launch();
+        assert.equal(trip.near, -1);
+        trip.target = i;
+        move(trip, 25, 0, 0, 0, fps);
+        assert.equal(trip.near, i, `${from?.name} to ${to.name} at ${fps} fps`);
+        assert.equal(trip.target, undefined);
+        assert.ok(trip.land());
+        assert.equal(trip.discover(), undefined);
+      }
+    }
+  }
+});
+
+test("every observation and rover site can be reached from its neighbours and adds exactly one discovery", () => {
+  const trip = new Expedition();
+  for (const world of worlds) {
+    trip.world = world;
+    for (const [i, stop] of world.stops.entries()) {
+      assert.ok(!trip.found.has(stop.item));
+      for (const j of world.stops.keys()) {
+        trip.target = j;
+        move(trip, 15, 0, 0, 0, 30);
+        assert.equal(trip.near, j, `${world.name}: ${stop.name} to ${j}`);
+        trip.target = i;
+        move(trip, 15, 0, 0, 0, 30);
+        assert.equal(trip.near, i);
+      }
+      assert.equal(trip.discover(), stop);
+    }
+    trip.launch();
+  }
+  assert.equal(trip.found.size, total);
+});
+
+test("changing destination on approach never offers landing on a different body", () => {
+  for (const [from] of worlds.entries()) {
+    for (const [to, world] of worlds.entries()) {
+      if (from === to) continue;
+      const trip = new Expedition();
+      trip.target = from;
+      move(trip, 18, 0, 0, 0, 30);
+      assert.equal(trip.near, from);
+      trip.target = to;
+      move(trip, 25, 0, 0, 0, 30);
+      assert.ok(trip.land());
+      assert.equal(trip.world, world, `${worlds[from].name} to ${world.name}`);
+    }
   }
 });
 

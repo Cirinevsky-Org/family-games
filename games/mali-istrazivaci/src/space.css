@@ -73,7 +73,7 @@ header {
   gap: 0.55em;
   pointer-events: none;
 }
-header button,
+header button:not(#progress),
 header a,
 #lift button,
 #takeoff {
@@ -188,7 +188,7 @@ em {
   display: none;
 }
 #markers .edge.site {
-  width: 72px;
+  width: 92px;
   font-size: 12px;
 }
 #markers .edge.site svg {
@@ -283,27 +283,47 @@ em {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(12px, 3vmin, 36px);
-  background: #070b2ada;
+  gap: clamp(10px, 2.4vmin, 30px);
+  background: #070b2aeb;
 }
 #menu h2 {
   font-size: 6vmin;
 }
 #choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.2vmin;
+  width: min(91vw, 100vmin);
+}
+#choices.system {
+  grid-template-columns: repeat(6, 1fr);
+  width: min(94vw, 134vmin);
+}
+.options {
   display: flex;
   gap: 1em;
 }
 #choices button {
+  position: relative;
   flex-direction: column;
-  border: none;
-  background: none;
+  font-size: clamp(14px, 2.65vmin, 24px);
+  border: 1px solid #90b8ff38;
+  background: #4a70b72e;
   box-shadow: none;
-  padding: 0.5em;
+  padding: 0.5em 0.2em;
   border-radius: 1em;
 }
 #choices svg {
-  width: min(15vmin, 20vw);
-  height: min(15vmin, 20vw);
+  width: min(12vmin, 16vw);
+  height: min(12vmin, 16vw);
+}
+#choices svg:last-child {
+  position: absolute;
+  top: 5%;
+  right: 4%;
+  width: 1.25em;
+  height: 1.25em;
+  color: #9ff585;
 }
 #leave,
 #restart {
@@ -320,6 +340,14 @@ em {
   pointer-events: auto;
 }
 @media (max-aspect-ratio: 1/1) {
+  #choices,
+  #choices.system {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #choices svg {
+    width: min(14vw, 8vh);
+    height: min(14vw, 8vh);
+  }
   h1 {
     top: 14%;
     font-size: 11vw;
@@ -356,17 +384,22 @@ em {
     display: none;
   }
   #menu {
-    gap: 9px;
+    gap: 7px;
+  }
+  #choices,
+  #choices.system {
+    width: min(94vw, 185vmin);
   }
   #choices button {
-    padding: 0.2em;
+    padding: 0.3em 0;
+    gap: 0.25em;
   }
   #choices svg {
     height: 12vmin;
   }
   #fact {
     font-size: 14px;
-    max-width: 65vw;
+    max-width: min(65vw, 34em);
   }
 }
 @media (prefers-reduced-motion: reduce) {
