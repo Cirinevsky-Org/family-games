@@ -2,7 +2,7 @@ import { playTone as oscillator } from "#shared/audio/tone";
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import { createFpsCounter, fpsEnabled } from "./fps";
-import { resumeFullscreenOnClick, toggleFullscreen } from "./fullscreen";
+import { isFullscreen, setupFullscreen, toggleFullscreen } from "./fullscreen";
 import { icon } from "./icons";
 import "./play.css";
 
@@ -32,16 +32,14 @@ function controls() {
     event.preventDefault();
     navigateFocus(document.body, dx, dy);
   });
-  resumeFullscreenOnClick();
   const full = document.querySelector<HTMLButtonElement>("[data-fullscreen]")!;
   full.hidden = !document.fullscreenEnabled;
   function update() {
-    const active = !!document.fullscreenElement;
+    const active = isFullscreen();
     full.innerHTML = icon(active ? "close" : "full");
     full.setAttribute("aria-label", active ? "Izađi iz cijelog zaslona" : "Cijeli zaslon");
   }
-  update();
-  document.addEventListener("fullscreenchange", update);
+  setupFullscreen(update);
   full.onclick = async () => {
     try {
       await toggleFullscreen();

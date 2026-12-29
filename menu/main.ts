@@ -1,8 +1,9 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import { fpsEnabled, saveFpsSetting } from "#shared/ui/fps";
-import { rememberFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
+import { isFullscreen, setupFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
 import { siteVersion } from "#shared/ui/version";
+import { setupGameFrame } from "./game-frame";
 import "./menu.css";
 
 interface GameInfo {
@@ -40,8 +41,7 @@ for (const game of games) {
   const item = document.createElement("li");
   const link = document.createElement("a");
   link.className = "menu-card";
-  link.href = `games/${game.id}/`;
-  link.addEventListener("click", rememberFullscreen);
+  link.href = new URL(`games/${game.id}/`, location.href).href;
 
   const preview = previews[`./previews/${game.id}.webp`];
   if (preview) {
@@ -94,8 +94,9 @@ fps.onclick = () => {
 };
 
 fullscreen.hidden = !document.fullscreenEnabled;
-document.addEventListener("fullscreenchange", () => {
-  fullscreen.querySelector("span")!.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+setupGameFrame(menu, list);
+setupFullscreen(() => {
+  fullscreen.querySelector("span")!.textContent = isFullscreen() ? "Exit full screen" : "Full screen";
 });
 fullscreen.onclick = async () => {
   try {
@@ -109,6 +110,7 @@ fullscreen.onclick = async () => {
 const keyboard = createKeyboard();
 list.querySelector("a")?.focus({ preventScroll: true });
 window.addEventListener("keydown", (event) => {
+  if (menu.hidden) return;
   const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
   const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
   if (!dx && !dy) return;

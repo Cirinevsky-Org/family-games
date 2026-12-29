@@ -1,7 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import { createFpsCounter } from "#shared/ui/fps";
-import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
+import { isFullscreen, returnToMenu, setupFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
 import engines from "../assets/lokomotive.webp";
 import wagons from "../assets/vagoni.webp";
 import { icon, vignette, type Icon } from "./art";
@@ -23,7 +23,6 @@ const stage = el("stage"),
   tools = el("utilities");
 const keyboard = createKeyboard();
 const fps = createFpsCounter(stage);
-resumeFullscreenOnClick();
 const landscapeCanvas = canvas("land"),
   effectsCanvas = canvas("effects");
 const names = ["Parna", "Dizelska", "Električna"];
@@ -45,9 +44,6 @@ let paused = false,
 let page: "engine" | "wagons" | "levels" | "album" | "play" | "loading" | "finish" = "engine";
 let generation = 0;
 const focus = (id: string) => el(id)?.focus({ preventScroll: true });
-function isFull() {
-  return !!document.fullscreenElement;
-}
 function control(id: string, label: string, key: Icon) {
   return `<button class="tool" aria-label="${label}" id="${id}" title="${label}">${icon(key)}</button>`;
 }
@@ -56,7 +52,9 @@ function updateTools() {
   tools.innerHTML =
     control("music", musicOn() ? "Isključi glazbu" : "Uključi glazbu", musicOn() ? "music" : "quiet") +
     control("sound", audioOn() ? "Isključi zvuk" : "Uključi zvuk", audioOn() ? "audio" : "mute") +
-    (document.fullscreenEnabled ? control("full", isFull() ? "Smanji prikaz" : "Cijeli zaslon", isFull() ? "exit" : "full") : "");
+    (document.fullscreenEnabled
+      ? control("full", isFullscreen() ? "Smanji prikaz" : "Cijeli zaslon", isFullscreen() ? "exit" : "full")
+      : "");
   btn("music").onclick = () => {
     toggleMusic();
     updateTools();
@@ -92,14 +90,14 @@ function resize() {
 }
 resize();
 window.addEventListener("resize", resize);
-document.addEventListener("fullscreenchange", updateTools);
+setupFullscreen(updateTools);
 document.addEventListener("pointerdown", () => {
   stage.classList.remove("keys");
   unlock();
 });
 document.addEventListener("keydown", unlock);
 function leave() {
-  if (page === "engine") location.assign("../../");
+  if (page === "engine") returnToMenu();
   else if (page === "wagons") choose(false);
   else if (page === "levels") choose(true);
   else if (page === "play") {

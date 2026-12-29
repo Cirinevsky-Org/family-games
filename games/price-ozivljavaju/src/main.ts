@@ -1,7 +1,7 @@
 import { createKeyboard } from "#shared/input/keyboard";
 import { navigateFocus } from "#shared/input/focus";
 import { createFpsCounter } from "#shared/ui/fps";
-import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
+import { isFullscreen, returnToMenu, setupFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
 import { createSound } from "./sound";
 import { createStage } from "#shared/engine/stage";
 import { createAdventure } from "./adventure";
@@ -134,13 +134,11 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", suspend);
 
 function resizeIcon() {
-  icon(expand, document.fullscreenElement ? "exit" : "full", document.fullscreenElement ? "Smanji prikaz" : "Cijeli zaslon");
+  icon(expand, isFullscreen() ? "exit" : "full", isFullscreen() ? "Smanji prikaz" : "Cijeli zaslon");
 }
-resumeFullscreenOnClick();
 if (document.fullscreenEnabled) {
   expand.hidden = false;
-  resizeIcon();
-  document.addEventListener("fullscreenchange", resizeIcon);
+  setupFullscreen(resizeIcon);
   expand.onclick = async () => {
     try {
       await toggleFullscreen();
@@ -422,7 +420,7 @@ book.onclick = () => {
   }
 };
 back.onclick = () => {
-  if (page === "shelf") location.assign("../../");
+  if (page === "shelf") returnToMenu();
   else shelf();
 };
 action.onclick = () => game?.enter();

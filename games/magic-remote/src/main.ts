@@ -1,7 +1,7 @@
 import { navigateFocus } from "#shared/input/focus";
 import { createKeyboard } from "#shared/input/keyboard";
 import { createFpsCounter } from "#shared/ui/fps";
-import { resumeFullscreenOnClick, toggleFullscreen } from "#shared/ui/fullscreen";
+import { isFullscreen, returnToMenu, setupFullscreen, toggleFullscreen } from "#shared/ui/fullscreen";
 import { athlete, face, icon, names, poster } from "./art";
 import { unlock, sound, say, praisePlayer, silence, toggle } from "./audio";
 import { bowling } from "./bowling";
@@ -75,14 +75,12 @@ element("audio").onclick = () => {
 };
 const full = element("full");
 function updateFullscreenLabel() {
-  full.title = document.fullscreenElement ? "Smanji prikaz" : "Cijeli zaslon";
+  full.title = isFullscreen() ? "Smanji prikaz" : "Cijeli zaslon";
   full.setAttribute("aria-label", full.title);
 }
-resumeFullscreenOnClick();
 full.hidden = !document.fullscreenEnabled;
 full.innerHTML = icon("full");
-updateFullscreenLabel();
-document.addEventListener("fullscreenchange", updateFullscreenLabel);
+setupFullscreen(updateFullscreenLabel);
 full.onclick = async () => {
   try {
     await toggleFullscreen();
@@ -400,7 +398,7 @@ window.addEventListener("keydown", (e) => {
   if (keyboard.wasPressed("Escape")) {
     if (playing) pause();
     else if (mode !== "menu") home();
-    else location.assign("../../");
+    else returnToMenu();
   }
   if (document.activeElement === field && (playing || test) && !paused) {
     if (ok) {
