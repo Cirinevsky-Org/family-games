@@ -1,10 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
+import { aimAxis, controlMode, WheelLift } from "./src/controls.ts";
 import { Expedition, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
   for (let i = 0; i < seconds * fps; i++) trip.move(1 / fps, thrust, turn, lift);
 }
+
+test("each discovery has a recording even without device speech", () => {
+  for (const world of worlds) {
+    for (const { item } of world.stops) {
+      assert.ok(statSync(new URL(`./assets/${item}.mp3`, import.meta.url)).size > 1000, item);
+    }
+  }
+});
+
+test("webOS takes precedence over touch and pointer jitter leaves the rocket level", () => {
+  assert.equal(controlMode("Mozilla/5.0 (Web0S; Linux/SmartTV)", true), "remote");
+  assert.equal(controlMode("Mozilla/5.0 (webOS; Linux/SmartTV)", false), "remote");
+  assert.equal(controlMode("Android", true), "touch");
+  assert.equal(controlMode("Chrome", false), "desktop");
+  assert.equal(aimAxis(0.1), 0);
+  assert.equal(aimAxis(-1), -1);
+  assert.ok(aimAxis(0.4) > 0 && aimAxis(0.4) < 1);
+});
+
+test("wheel lift is consistent at rest, forward and in reverse, and stops without drifting", () => {
+  for (const fps of [10, 60, 120]) {
+    for (const gas of [-1, 0, 1]) {
+      const trip = new Expedition();
+      const wheel = new WheelLift();
+      const advance = () => {
+        for (let i = 0; i < fps; i++) trip.move(1 / fps, gas, 0, wheel.step(1 / fps));
+      };
+      wheel.scroll(-120);
+      advance();
+      assert.ok(Math.abs(trip.position.y - 4.16) < 1e-6);
+      advance();
+      assert.equal(wheel.step(1 / fps), 0);
+      wheel.scroll(-1);
+      wheel.scroll(1);
+      advance();
+      assert.ok(Math.abs(trip.position.y) < 1e-6);
+    }
+  }
+});
 
 test("free flight accelerates, coasts to a stop and never crosses a planet", () => {
   const trip = new Expedition();

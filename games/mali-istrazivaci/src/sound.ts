@@ -4,17 +4,20 @@ import orbit from "../assets/orbit.mp3";
 
 type Line = Item | "start" | "near" | "land" | "done";
 const clips = import.meta.glob<string>("../assets/*.mp3", { eager: true, query: "?url", import: "default" });
+const musicLevel = 0.65;
+const underVoice = 0.24;
 
 export function sound() {
   const { cue, playTone, speak } = setupPlay();
   const music = new Audio(orbit);
-  const voice = new Audio();
+  // webOS has one media decoder. Stream the long loop and decode only the current line in Web Audio.
   music.loop = true;
-  music.volume = 0.36;
+  music.volume = musicLevel;
   let enabled = true;
   let paused = true;
-  let pending: Line | undefined;
-  let text = "";
+  let pending: { line: Line; text: string; request?: AbortController } | undefined;
+  let voice: AudioBufferSourceNode | undefined;
+  let fallback: HTMLAudioElement | undefined;
   let queued: Line | undefined;
   let context: AudioContext | undefined;
   let engine: OscillatorNode | undefined;
@@ -45,52 +48,94 @@ export function sound() {
       // The prerecorded tracks can still play without Web Audio.
     }
   }
-  function narrate(line: Line, fallback = "") {
-    if (line === "near" && pending === "start" && !voice.paused) {
+  function stopVoice() {
+    pending?.request?.abort();
+    pending = undefined;
+    if (voice) {
+      voice.onended = null;
+      voice.stop();
+      voice.disconnect();
+      voice = undefined;
+    }
+    if (fallback) {
+      fallback.onended = fallback.onerror = null;
+      fallback.pause();
+      fallback = undefined;
+      if (enabled && !paused) void music.play().catch(() => {});
+    }
+    window.speechSynthesis?.cancel();
+    music.volume = musicLevel;
+  }
+  function finished() {
+    stopVoice();
+    if (queued) narrate(queued);
+  }
+  function playFallback(player: HTMLAudioElement) {
+    function failed() {
+      if (player !== fallback || paused || !enabled) return;
+      const text = pending?.text;
+      finished();
+      if (text) speak(text);
+    }
+    player.onerror = failed;
+    void player.play().catch(failed);
+  }
+  async function playLine() {
+    if (!pending || pending.request || !enabled || paused) return;
+    const current = pending;
+    const request = new AbortController();
+    current.request = request;
+    const clip = clips["../assets/" + current.line + ".mp3"];
+    if (context && clip) {
+      try {
+        const response = await fetch(clip, { signal: request.signal });
+        if (!response.ok) throw new Error("Missing narration");
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        if (pending !== current) return;
+        voice = context.createBufferSource();
+        voice.buffer = buffer;
+        voice.connect(context.destination);
+        voice.onended = finished;
+        music.volume = underVoice;
+        voice.start();
+        return;
+      } catch {
+        if (pending !== current) return;
+      }
+    }
+    if (clip) {
+      music.pause();
+      fallback = new Audio(clip);
+      fallback.onended = finished;
+      if (!paused && enabled) playFallback(fallback);
+      return;
+    }
+    finished();
+    if (current.text) speak(current.text);
+  }
+  function narrate(line: Line, text = "") {
+    if (line === "near" && pending?.line === "start" && enabled) {
       queued = line;
       return;
     }
     queued = undefined;
-    pending = line;
-    text = fallback;
-    if (!enabled || paused) return;
-    voice.pause();
-    window.speechSynthesis?.cancel();
-    const clip = clips["../assets/" + line + ".mp3"];
-    if (!clip) {
-      music.volume = 0.36;
-      speak(fallback);
-      return;
-    }
-    music.volume = 0.105;
-    voice.src = clip;
-    void voice.play().catch((error) => {
-      if (error.name === "AbortError") return;
-      music.volume = 0.36;
-      if (fallback && enabled && !paused) speak(fallback);
-    });
+    stopVoice();
+    pending = { line, text };
+    void playLine();
   }
-  voice.onended = () => {
-    pending = undefined;
-    music.volume = 0.36;
-    if (queued) narrate(queued);
-  };
   function update() {
     if (paused || !enabled) {
       music.pause();
-      voice.pause();
+      fallback?.pause();
       window.speechSynthesis?.cancel();
       if (context) void context.suspend().catch(() => {});
       return;
     }
     startEngine();
     if (context) void context.resume().catch(() => {});
-    void music.play().catch(() => {});
-    if (pending) {
-      const clip = clips["../assets/" + pending + ".mp3"];
-      if (clip && voice.src.endsWith(clip)) void voice.play().catch(() => {});
-      else narrate(pending, text);
-    }
+    if (fallback) playFallback(fallback);
+    else void music.play().catch(() => {});
+    void playLine();
   }
   document.querySelector("[data-sound]")!.addEventListener("click", () => {
     enabled = !enabled;
@@ -108,12 +153,9 @@ export function sound() {
   }
   return {
     narrate,
+    speaking: (item: Item) => enabled && pending?.line === item,
     dismiss(item: Item) {
-      if (pending !== item) return;
-      pending = undefined;
-      voice.pause();
-      window.speechSynthesis?.cancel();
-      music.volume = 0.36;
+      if (pending?.line === item) stopVoice();
     },
     cue,
     motor,

@@ -398,10 +398,13 @@ export class Expedition {
       return;
     }
 
-    this.pitch = MathUtils.damp(this.pitch, lift * 1.12, 5, dt);
-    desired.copy(this.forward).applyAxisAngle(this.right, this.pitch);
+    // Manual height is independent of forward speed, even when backing up.
+    const guided = this.target !== undefined;
+    this.pitch = MathUtils.damp(this.pitch, lift * (guided ? 1.12 : 0.42), 5, dt);
+    desired.copy(this.forward);
+    if (guided) desired.applyAxisAngle(this.right, this.pitch);
+    else this.position.y += lift * dt * 16;
     this.position.addScaledVector(desired, this.speed * dt);
-    if (!thrust && lift) this.position.y += lift * dt * 12;
     this.position.clampLength(0, 425);
     for (const planet of worlds) {
       const offset = desired.subVectors(this.position, planet.center);
