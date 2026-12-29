@@ -164,6 +164,11 @@ em {
   text-align: center;
   pointer-events: none;
 }
+.touch-flight #hint,
+.touch-flight #action {
+  bottom: max(5%, env(safe-area-inset-bottom));
+  max-width: 90vw;
+}
 #markers button {
   position: absolute;
   top: 0;

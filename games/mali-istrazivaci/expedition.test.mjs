@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
-import { aimAxis, controlMode, WheelLift } from "./src/controls.ts";
+import { aimAxis, controlMode, TouchFlight, WheelLift } from "./src/controls.ts";
 import { Expedition, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
@@ -24,6 +24,42 @@ test("webOS takes precedence over touch and pointer jitter leaves the rocket lev
   assert.equal(aimAxis(0.1), 0);
   assert.equal(aimAxis(-1), -1);
   assert.ok(aimAxis(0.4) > 0 && aimAxis(0.4) < 1);
+});
+
+test("a short planet tap tolerates jitter, while a hold or drag starts manual flight", () => {
+  const start = { pointerId: 2, clientX: 321, clientY: 215, timeStamp: 700 };
+  const tap = new TouchFlight(start, 0, 390);
+  tap.drag(318, 221);
+  assert.ok(!tap.isFlying(895));
+  assert.ok(tap.isFlying(1000));
+
+  const drag = new TouchFlight(start, 0, 390);
+  drag.drag(281, 145);
+  assert.ok(drag.turn < 0 && drag.lift > 0);
+  drag.drag(361, 285);
+  assert.ok(drag.turn > 0 && drag.lift < 0);
+  drag.drag(321, 215);
+  assert.ok(!drag.turn && !drag.lift && drag.isFlying(845));
+});
+
+test("touch flight adjusts height for the planet ahead without turning or setting a destination", () => {
+  for (const fps of [10, 60, 120]) {
+    for (const [index, world] of worlds.entries()) {
+      const trip = new Expedition();
+      trip.forward.copy(world.center).setY(0).normalize();
+      const heading = trip.forward.clone();
+      // Some paths pass within landing range of Earth on the way.
+      for (let frame = 0; frame < 15 * fps && trip.near !== index; frame++) {
+        trip.move(1 / fps, 1, 0, trip.approachLift());
+      }
+      assert.equal(trip.near, index, world.name);
+      assert.ok(trip.forward.distanceTo(heading) < 1e-8);
+      assert.equal(trip.target, undefined);
+    }
+  }
+  const trip = new Expedition();
+  trip.forward.set(1, 0, 0);
+  assert.equal(trip.approachLift(), 0);
 });
 
 test("wheel lift is consistent at rest, forward and in reverse, and stops without drifting", () => {

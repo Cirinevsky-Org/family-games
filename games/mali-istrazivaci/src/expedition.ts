@@ -225,6 +225,7 @@ export const sites = [
 ].map((v) => v.normalize());
 export const cruise = 29;
 export const drive = 8;
+const climbSpeed = 16;
 const vertical = new Vector3(0, 1, 0);
 export const orbitTilt = Math.PI / 3;
 const east = new Vector3(1, 0, 0);
@@ -363,6 +364,26 @@ export class Expedition {
     direction.setLength(sine).addScaledVector(away, -Math.sqrt(1 - sine * sine));
   }
 
+  // Only help when the pilot is already lined up horizontally with a reachable planet.
+  approachLift() {
+    let best = Infinity;
+    let lift = 0;
+    for (const body of worlds) {
+      const offset = this.offset.subVectors(body.center, this.position);
+      const ahead = offset.dot(this.forward);
+      if (ahead <= 0 || Math.abs(offset.y) > ahead * 0.32 + body.radius) continue;
+      const side = Math.abs(offset.x * this.forward.z - offset.z * this.forward.x);
+      if (side > body.radius * 0.7 + 4) continue;
+      if (ahead <= body.radius + 10) return 0;
+      // Prefer a centred planet over one that only grazes the flight path.
+      const score = side + ahead * 0.03;
+      if (score >= best) continue;
+      best = score;
+      lift = MathUtils.clamp((offset.y * cruise) / (ahead * climbSpeed), -0.55, 0.55);
+    }
+    return lift;
+  }
+
   move(dt: number, thrust: number, steer: number, lift: number) {
     const limit = this.world ? drive : cruise;
     const desired = this.direction;
@@ -403,7 +424,7 @@ export class Expedition {
     this.pitch = MathUtils.damp(this.pitch, lift * (guided ? 1.12 : 0.42), 5, dt);
     desired.copy(this.forward);
     if (guided) desired.applyAxisAngle(this.right, this.pitch);
-    else this.position.y += lift * dt * 16;
+    else this.position.y += lift * dt * climbSpeed;
     this.position.addScaledVector(desired, this.speed * dt);
     this.position.clampLength(0, 425);
     for (const planet of worlds) {
