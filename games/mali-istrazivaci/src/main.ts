@@ -1,165 +1,335 @@
+import { createKeyboard } from "#shared/input/keyboard";
 import { icon } from "#shared/ui/icons";
-import { setupPlay } from "#shared/ui/play";
-import { globe, objects, rocket, rover, star, tick } from "./art";
-import { Expedition, worlds, type World } from "./expedition";
+import { globe, objects, rocket, star, tick } from "./art";
+import { Expedition, worlds, type Stop } from "./expedition";
+import { sound } from "./sound";
+import { createView } from "./view";
+import "../../../shared/ui/base.css";
 import "./space.css";
 
-const main = document.querySelector("main")!;
-const map = document.querySelector<HTMLButtonElement>("#map")!;
+const element = (id: string) => document.getElementById(id)!;
+const intro = element("intro"),
+  play = element("play"),
+  menu = element("menu");
+const progress = element("progress"),
+  hint = element("hint"),
+  fact = element("fact");
+const stick = element("stick"),
+  knob = stick.querySelector("span")!,
+  lift = element("lift");
+const action = element("action"),
+  takeoff = element("takeoff");
+const trip = new Expedition();
+const view = createView(document.querySelector("main")!, trip);
+const keyboard = createKeyboard();
+let near = -1;
+let steer = 0,
+  thrust = 0,
+  rise = 0;
+let messageTime = 0;
+let current: Stop | undefined;
+let celebrated = false;
+let transition = 0;
+let stickPointer: number | undefined;
+
+function playing() {
+  return !play.hidden && !transition;
+}
+
+window.addEventListener("keydown", (event) => {
+  const pauseKey = keyboard.wasPressed("Escape") || keyboard.wasPressed("KeyP");
+  const enter = keyboard.wasPressed("Enter");
+  const ok = keyboard.wasPressed("Space") || enter;
+  const launch = keyboard.wasPressed("KeyR");
+  if (pauseKey && !menu.hidden) resume();
+  else if (playing()) {
+    if (pauseKey || ok || launch || ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].some(keyboard.isDown)) event.preventDefault();
+    if (pauseKey) pause();
+    else if (ok) {
+      if (near >= 0 && !trip.world) activate();
+      else pause();
+    } else if (launch && trip.world) depart();
+  } else if (transition) event.preventDefault();
+});
+
+const audio = sound();
 document.querySelector("header a")!.innerHTML = icon("home");
-const { speak, cue, playTone } = setupPlay();
-const completed = new Set<World>();
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let journey: number;
-map.onclick = returnToMap;
+element("pause").innerHTML = icon("pause");
+element("start").insertAdjacentHTML("afterbegin", icon("play"));
+element("resume").insertAdjacentHTML("afterbegin", icon("play"));
+element("restart").insertAdjacentHTML("afterbegin", icon("reset"));
+takeoff.innerHTML = rocket;
+view.stage.renderer.domElement.onpointerdown = (e) => {
+  if (!playing() || trip.world) return;
+  const planet = view.hit(e.clientX, e.clientY);
+  if (planet !== -1) select(planet);
+};
+const markers = worlds.map((_, i) => {
+  const button = document.createElement("button");
+  button.onclick = () => select(i);
+  element("markers").append(button);
+  return button;
+});
 
-function returnToMap() {
-  clearTimeout(journey);
-  cue("tap");
-  speak("Kamo letimo?");
-  showMap();
+function resetPad() {
+  steer = thrust = rise = 0;
+  stickPointer = undefined;
+  knob.style.translate = "0 0";
 }
 
-function showMap() {
-  map.hidden = true;
-  main.className = "atlas";
-  main.innerHTML = `
-    <h1>Mali <em>istraživači</em></h1>
-    <div class="orbit">
-      ${worlds
-        .map(
-          (world) => `<button>
-        ${globe(world)}
-        <span>${world.name} ${completed.has(world) ? tick : icon("play")}</span>
-      </button>`,
-        )
-        .join("")}
-    </div>
-    <div class="guide">${rocket}<strong>${completed.size === worlds.length ? "Bravo! Kamo dalje?" : "Kamo letimo?"}</strong></div>`;
-  const choices = main.querySelectorAll("button");
-  worlds.forEach((world, index) => {
-    choices[index]!.onclick = () => {
-      map.hidden = false;
-      cue("tap");
-      speak(`${world.name}! Skupi tri zvijezde.`);
-      fly(world, new Expedition());
-    };
+function movePad(e: PointerEvent) {
+  if (e.pointerId !== stickPointer) return;
+  const rect = stick.getBoundingClientRect();
+  const x = (e.clientX - rect.left - rect.width / 2) / (rect.width * 0.34);
+  const y = (e.clientY - rect.top - rect.height / 2) / (rect.height * 0.34);
+  const scale = Math.max(1, Math.hypot(x, y));
+  steer = Math.abs(x / scale) < 0.12 ? 0 : x / scale;
+  thrust = Math.abs(y / scale) < 0.12 ? 0 : -y / scale;
+  knob.style.translate = steer * rect.width * 0.29 + "px " + -thrust * rect.height * 0.29 + "px";
+}
+stick.onpointerdown = (e) => {
+  stickPointer = e.pointerId;
+  stick.setPointerCapture(e.pointerId);
+  movePad(e);
+};
+stick.onpointermove = movePad;
+stick.onlostpointercapture = (e) => {
+  if (e.pointerId === stickPointer) resetPad();
+};
+lift.querySelectorAll("button").forEach((button, i) => {
+  button.onpointerdown = (e) => {
+    button.setPointerCapture(e.pointerId);
+    rise = i === 0 ? 1 : -1;
+  };
+  button.onlostpointercapture = () => {
+    rise = 0;
+  };
+});
+
+function updateLabels() {
+  const world = trip.world;
+  const count = world ? world.stops.filter((s) => trip.found.has(s.item)).length : trip.found.size;
+  progress.innerHTML = (world?.name ?? "Svemir") + " " + star + count + "/" + (world ? 3 : 9);
+  takeoff.hidden = !world;
+  lift.hidden = !!world;
+  markers.forEach((button, i) => {
+    const stop = world?.stops[i];
+    const planet = worlds[i]!;
+    const found = stop ? trip.found.has(stop.item) : planet.stops.every((s) => trip.found.has(s.item));
+    button.className = stop ? "site" : "planet";
+    button.innerHTML = (found ? tick : stop ? star : "") + "<span>" + (stop?.name ?? planet.name) + "</span>";
+    button.setAttribute("aria-label", stop?.name ?? planet.name);
+    button.style.setProperty("--color", planet.color);
   });
-  const next = worlds.findIndex((world) => !completed.has(world));
-  choices[next < 0 ? 0 : next]!.focus();
 }
 
-function flightPath(world: World) {
-  const { lane } = world;
-  const points = [
-    [10, 60, lane[0] > 50 ? 68 : 32, 84],
-    [30, lane[0], 100 - lane[0], 70],
-    [50, lane[1], 100 - lane[1], 49],
-    [70, lane[2], 100 - lane[2], 33],
-    [89, 60, lane[2] > 50 ? 68 : 32, 15],
-  ] as const;
-  const wide = points.map(([x, y]) => `${x} ${y}`).join(" ");
-  const tall = points.map(([, , x, y]) => `${x} ${y}`).join(" ");
-  const positions = points.map(([x, y, tx, ty]) => `--x:${x}%;--y:${y}%;--tx:${tx}%;--ty:${ty}%`);
-  return { wide, tall, positions };
+function showHint(message: string, duration = 6) {
+  fact.hidden = true;
+  current = undefined;
+  hint.textContent = message;
+  hint.hidden = !message;
+  messageTime = duration;
 }
 
-function fly(world: World, trip: Expedition) {
-  const { wide, tall, positions } = flightPath(world);
-  main.className = "flight";
-  main.innerHTML = `
-    <h2 aria-live="polite">Skupi zvijezde!</h2>
-    <section>
-      <svg class="route wide" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${wide}"/></svg>
-      <svg class="route tall" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${tall}"/></svg>
-      <div class="ship" style="${positions[0]};--launch:${world.lane[0] > 50 ? -56 : 56}deg">${rocket}</div>
-      ${[1, 2, 3].map((n) => `<button aria-label="Zvijezda ${n}" class="point" style="${positions[n]}">${star}</button>`).join("")}
-      <button class="point planet" style="${positions[4]}" aria-label="Slijetanje • ${world.name}" disabled>${globe(world)}</button>
-    </section>`;
-  const ship = main.querySelector<HTMLElement>(".ship")!;
-  const buttons = main.querySelectorAll("button");
-  buttons.forEach((target, index) => {
-    target.onclick = () => {
-      if (!trip.depart(index)) return;
-      const heading = Math.atan2(target.offsetLeft - ship.offsetLeft, ship.offsetTop - target.offsetTop);
-      ship.style.cssText = positions[index + 1]!;
-      ship.style.rotate = `${heading}rad`;
-      if (trip.phase === "landing") ship.classList.add("landing");
-      playTone(104, 435, 0.38);
-      journey = window.setTimeout(
-        () => {
-          trip.arrive();
-          cue("good");
-          if (trip.phase === "driving") {
-            explore(world, trip);
-            return;
-          }
-          target.disabled = true;
-          target.classList.add("found");
-          if (trip.phase === "landing") {
-            main.querySelector("h2")!.textContent = "Sleti!";
-            speak("Bravo! Sada sleti.");
-            buttons[3]!.disabled = false;
-          }
-          main.querySelector<HTMLButtonElement>("button:enabled")!.focus();
-        },
-        reducedMotion.matches ? 0 : 550,
-      );
+function resume() {
+  intro.hidden = menu.hidden = true;
+  play.hidden = false;
+  element("pause").hidden = progress.hidden = false;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  audio.pause(false);
+}
+
+function start() {
+  resume();
+  updateLabels();
+  audio.launch();
+  audio.narrate("start");
+  showHint(
+    matchMedia("(pointer: coarse)").matches ? "Dodirni planet ili pomakni palicu" : "Strelice za let · Q i E za visinu · OK za izbornik",
+  );
+}
+
+function pause() {
+  if (play.hidden) return;
+  resetPad();
+  audio.pause(true);
+  play.hidden = element("pause").hidden = progress.hidden = true;
+  menu.hidden = false;
+  element("leave").hidden = !trip.world;
+  const choices = element("choices");
+  choices.replaceChildren();
+  worlds.forEach((planet, i) => {
+    const stop = trip.world?.stops[i];
+    const button = document.createElement("button");
+    button.innerHTML = (stop ? objects[stop.item] : globe(planet)) + (stop?.name ?? planet.name);
+    button.onclick = () => {
+      resume();
+      select(i);
     };
+    choices.append(button);
   });
-  buttons[0]!.focus();
+  if (trip.world && near >= 0) choices.querySelectorAll("button")[near]!.focus();
+  else element("resume").focus();
 }
 
-function explore(world: World, trip: Expedition) {
-  main.className = "surface";
-  main.style.setProperty("--sky", world.sky);
-  main.style.setProperty("--soil", world.name === "Zemlja" ? "#6ec96c" : world.color);
-  main.style.setProperty("--rock", world.name === "Zemlja" ? "#2e976e" : world.shadow);
-  main.innerHTML = `
-    <h2>${world.name}</h2>
-    <p aria-live="polite">Istraži sva tri mjesta!</p>
-    <svg class="horizon" viewBox="0 0 1200 400" preserveAspectRatio="none">
-      <path fill="var(--rock)" d="M0 0 75 84 155 52 254 143 390 71 480 105 630 18 815 117 925 71 962 91 1110 17 1200 64V400H0Z"/>
-      <path fill="var(--soil)" d="M0 76Q240 172 410 129T870 136T1200 82V400H0Z"/>
-      <path fill="var(--rock)" opacity=".55" d="M0 293Q351 258 635 302T1200 302V400H0Z"/>
-      <path stroke="var(--rock)" stroke-width="16" stroke-linecap="round" opacity=".6" d="M42 157h61m56 25h23m209-9h61m-18 17h45m235-27h80m150 7h30m155-18h40"/>
-    </svg>
-    <section>${world.stops.map((stop) => `<button aria-label="${stop.name}">${objects[stop.item]}</button>`).join("")}</section>
-    <div class="rover">${rover}</div>`;
-  speak("Sletjeli smo! Istraži sva tri mjesta!");
-  const car = main.querySelector<HTMLElement>(".rover")!;
-  const stops = main.querySelectorAll("button");
-  stops.forEach((target, index) => {
-    target.onclick = () => {
-      if (!trip.depart(index)) return;
-      const { x, width } = target.getBoundingClientRect();
-      const center = x + width / 2;
-      car.style.scale = center < car.offsetLeft ? "-1 1" : "1";
-      car.style.left = `${(100 * center) / main.clientWidth}%`;
-      car.className = "rover rolling";
-      playTone(140, 200, 0.55, 0, "triangle");
-      journey = window.setTimeout(
-        () => {
-          trip.arrive();
-          car.className = "rover scanning";
-          const fact = world.stops[index]!.fact;
-          main.querySelector("p")!.textContent = fact;
-          target.disabled = true;
-          target.insertAdjacentHTML("beforeend", `<span>${tick}</span>`);
-          if (trip.phase === "complete") {
-            completed.add(world);
-            cue("win");
-            main.insertAdjacentHTML("beforeend", `<button class="again">Novi let ${icon("next")}</button>`);
-            main.querySelector<HTMLButtonElement>(".again")!.onclick = returnToMap;
-          } else cue("good");
-          speak(fact);
-          main.querySelector<HTMLButtonElement>("button:enabled")!.focus();
-        },
-        reducedMotion.matches ? 0 : 710,
-      );
-    };
-  });
-  stops[0]!.focus();
+function select(index: number) {
+  if (!playing()) return;
+  if (near === index) {
+    activate();
+    return;
+  }
+  trip.target = index;
+  audio.cue("tap");
+  showHint("");
 }
 
-showMap();
+function switchScene() {
+  transition = 1;
+  element("fade").classList.add("active");
+  audio.motor(0, false);
+  resetPad();
+  audio.launch();
+  showHint("");
+}
+
+function depart() {
+  if (playing() && trip.world) switchScene();
+}
+
+function explain(stop: Stop) {
+  current = stop;
+  messageTime = 8;
+  fact.hidden = false;
+  hint.hidden = true;
+  fact.innerHTML = objects[stop.item] + "<span>" + stop.fact + "</span>" + icon("sound");
+  audio.narrate(stop.item, stop.fact);
+}
+
+function activate() {
+  if (!playing() || near < 0) return;
+  if (!trip.world) {
+    switchScene();
+    return;
+  }
+  const count = trip.found.size;
+  const stop = trip.discover();
+  if (!stop) return;
+  if (count !== trip.found.size) audio.cue(trip.world.stops.every((s) => trip.found.has(s.item)) ? "win" : "good");
+  explain(stop);
+  updateLabels();
+}
+
+function proximity(index: number) {
+  near = index;
+  action.hidden = index < 0;
+  if (index < 0) return;
+  const stop = trip.world?.stops[index];
+  action.innerHTML = stop ? objects[stop.item] + stop.name : icon("trail") + "Sleti · " + worlds[index]!.name;
+  action.setAttribute("aria-label", stop?.name ?? "Sleti • " + worlds[index]!.name);
+  if (stop) hint.hidden = true;
+  if (!stop) {
+    audio.narrate("near");
+    showHint("");
+  } else if (!trip.found.has(stop.item)) activate();
+}
+
+element("start").onclick = start;
+element("start").focus();
+element("pause").onclick = pause;
+element("resume").onclick = resume;
+element("restart").onclick = () => location.reload();
+element("leave").onclick = () => {
+  resume();
+  depart();
+};
+takeoff.onclick = depart;
+action.onclick = activate;
+fact.onclick = () => {
+  if (current) explain(current);
+};
+window.addEventListener("blur", resetPad);
+function background() {
+  if (play.hidden) return;
+  if (transition) {
+    element("fade").classList.remove("active");
+    transition = 0;
+  }
+  pause();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) background();
+});
+window.addEventListener("pagehide", background);
+
+function drawMarkers() {
+  const w = document.documentElement.clientWidth,
+    h = document.documentElement.clientHeight;
+  const rows = [0, 0];
+  for (const [i, button] of markers.entries()) {
+    const cue = view.cues[i]!;
+    button.hidden = near === i;
+    if (button.hidden) continue;
+    let x = (w * (1 + cue.x)) / 2,
+      y = (h * (1 - cue.y)) / 2;
+    const edge = cue.edge || x < 53 || x > w - 53 || y < 76 || y > h - 75 || (!fact.hidden && y < 140);
+    button.classList.toggle("edge", edge);
+    button.classList.toggle("selected", trip.target === i);
+    if (edge) {
+      const side = x < w / 2 ? 0 : 1;
+      x = side ? w - 37 : 37;
+      y = Math.max(h * 0.29, 70) + rows[side]! * 46;
+      rows[side]!++;
+    }
+    const transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
+    if (button.style.transform !== transform) button.style.transform = transform;
+  }
+}
+
+let resized = true;
+view.stage.onResize(() => {
+  resized = true;
+});
+view.stage.start(
+  (dt) => {
+    if (!menu.hidden || document.hidden) return;
+    if (transition) {
+      const was = transition;
+      transition = Math.max(0, transition - dt * 1.35);
+      if (was > 0.5 && transition <= 0.5) {
+        if (trip.world) trip.launch();
+        else trip.land();
+        proximity(-1);
+        updateLabels();
+        element("fade").classList.remove("active");
+        if (trip.world) {
+          audio.narrate("land");
+          showHint("Provozaj se do zvijezda!");
+        }
+      }
+    } else if (playing()) {
+      const turn = steer || keyboard.axis(["ArrowLeft", "KeyA"], ["ArrowRight", "KeyD"]);
+      const gas = thrust || keyboard.axis(["ArrowDown", "KeyS"], ["ArrowUp", "KeyW"]);
+      const altitude = rise || keyboard.axis(["KeyQ"], ["KeyE"]);
+      trip.move(dt, gas, turn, altitude);
+      audio.motor(trip.speed, !!trip.world);
+      const index = trip.near;
+      if (near !== index) proximity(index);
+      if (messageTime > 0 && (messageTime -= dt) <= 0) {
+        if (current && trip.found.size === 9 && !celebrated) {
+          celebrated = true;
+          audio.narrate("done");
+          showHint("Bravo! Sve smo otkrili!", 4);
+        } else showHint("");
+      }
+    }
+    view.frame(dt, transition);
+    if (!play.hidden) drawMarkers();
+  },
+  () => {
+    if ((menu.hidden || resized) && !document.hidden) {
+      if (resized && !menu.hidden) view.frame(0);
+      view.stage.renderer.render(view.stage.scene, view.stage.camera);
+      resized = false;
+    }
+  },
+);

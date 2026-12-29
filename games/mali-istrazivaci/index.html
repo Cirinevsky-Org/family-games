@@ -2,7 +2,7 @@
 <html lang="hr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>"
@@ -10,18 +10,38 @@
     <title>Mali istraživači</title>
   </head>
   <body>
+    <main></main>
     <header>
       <a href="../../" aria-label="Sve igre"></a>
-      <button id="map" aria-label="Odaberi odredište" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="8" />
-          <ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)" />
-        </svg>
-      </button>
+      <button id="pause" aria-label="Stanka" hidden></button>
+      <div id="progress" hidden></div>
       <button data-sound></button>
       <button data-fullscreen></button>
     </header>
-    <main></main>
+    <section id="intro">
+      <h1>Mali <em>istraživači</em></h1>
+      <button class="primary" id="start">Poleti</button>
+    </section>
+    <section id="play" hidden>
+      <div id="markers"></div>
+      <div id="stick" aria-label="Upravljanje"><span></span></div>
+      <div id="lift">
+        <button aria-label="Gore">▲</button>
+        <button aria-label="Dolje">▼</button>
+      </div>
+      <button id="action" class="primary" hidden></button>
+      <button id="takeoff" aria-label="Poleti" hidden></button>
+      <button id="fact" hidden aria-live="polite"></button>
+      <p id="hint"></p>
+    </section>
+    <section id="menu" hidden>
+      <h2>Stanka</h2>
+      <button class="primary" id="resume">Nastavi</button>
+      <div id="choices"></div>
+      <button id="leave">Poleti</button>
+      <button id="restart">Ispočetka</button>
+    </section>
+    <div id="fade"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

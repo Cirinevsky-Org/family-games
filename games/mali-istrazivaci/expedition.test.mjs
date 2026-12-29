@@ -1,35 +1,96 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Expedition } from "./src/expedition.ts";
+import { Expedition, worlds, sites, drive, radius } from "./src/expedition.ts";
 
-test("the ship visits each star once and cannot change course mid-flight", () => {
+function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
+  for (let i = 0; i < seconds * fps; i++) trip.move(1 / fps, thrust, turn, lift);
+}
+
+test("free flight accelerates, coasts to a stop and never crosses a planet", () => {
   const trip = new Expedition();
-  assert.equal(trip.depart(3), false);
-  assert.equal(trip.depart(2), true);
-  assert.equal(trip.depart(0), false);
-  trip.arrive();
-  trip.arrive();
-  assert.deepEqual([...trip.visited], [2]);
-  assert.equal(trip.depart(2), false);
-  assert.equal(trip.phase, "flight");
+  assert.equal(trip.land(), false);
+  move(trip, 1, 1);
+  const z = trip.position.z;
+  move(trip, 2);
+  assert.ok(trip.position.z < z && trip.position.z > z - 5);
+  assert.ok(trip.speed < 0.01);
+  move(trip, 6, 1);
+  assert.equal(trip.near, 1);
+  assert.ok(trip.distance(1) >= 6 - 1e-6);
+  assert.ok(trip.land());
+  assert.equal(trip.land(), false);
 });
 
-test("landing unlocks the rover and three separate finds complete a trip in any order", () => {
+test("steering overrides assistance and altitude remains controllable", () => {
   const trip = new Expedition();
-  function visit(index) {
-    assert.equal(trip.depart(index), true);
-    trip.arrive();
+  trip.target = 0;
+  move(trip, 1, 1, 1, 1);
+  assert.equal(trip.target, undefined);
+  assert.ok(trip.position.y > 5 && trip.position.x > 5);
+  move(trip, 2, 0, 0, -1);
+  assert.ok(trip.position.y < 0);
+});
+
+test("all worlds and all sites are reachable in either order, even after launch and revisiting", () => {
+  for (const order of [
+    [0, 1, 2],
+    [2, 1, 0],
+    [1, 0, 2],
+    [1, 2, 0],
+    [0, 2, 1],
+    [2, 0, 1],
+  ]) {
+    const trip = new Expedition();
+    for (const i of [...order, order[0]]) {
+      trip.target = i;
+      move(trip, 9);
+      assert.equal(trip.near, i);
+      assert.ok(trip.land());
+      assert.equal(trip.world, worlds[i]);
+      assert.equal(trip.discover(), undefined);
+      for (const j of order) {
+        trip.target = j;
+        move(trip, 10);
+        assert.equal(trip.near, j);
+        const stop = trip.discover();
+        assert.equal(stop, worlds[i].stops[j]);
+        const before = trip.found.size;
+        assert.equal(trip.discover(), stop);
+        assert.equal(trip.found.size, before);
+      }
+      trip.launch();
+      assert.equal(trip.world, undefined);
+      assert.equal(trip.near, -1);
+    }
+    assert.equal(trip.found.size, 9);
   }
-  [1, 0, 2].forEach(visit);
-  assert.equal(trip.phase, "landing");
-  assert.equal(trip.depart(0), false);
-  visit(3);
-  assert.equal(trip.phase, "driving");
-  assert.equal(trip.visited.size, 0);
-  [2, 0].forEach(visit);
-  assert.equal(trip.depart(2), false);
-  assert.equal(trip.phase, "driving");
-  visit(1);
-  assert.equal(trip.phase, "complete");
-  assert.equal(trip.depart(3), false);
+});
+
+test("driving a full circle keeps the rover tangent and the same distance at different frame rates", () => {
+  const trips = [30, 120].map((fps) => {
+    const trip = new Expedition();
+    trip.position.copy(worlds[0].center).setZ(worlds[0].center.z + 18);
+    assert.ok(trip.land());
+    move(trip, (Math.PI * 2 * radius) / drive + 0.25, 1, 0, 0, fps);
+    assert.ok(trip.up.y > 0.999);
+    move(trip, 18, 1, 1, 0, fps);
+    assert.ok(Math.abs(trip.up.dot(trip.forward)) < 1e-8);
+    assert.ok(Math.abs(trip.up.length() - 1) < 1e-8);
+    return trip;
+  });
+  assert.ok(trips[0].up.distanceTo(trips[1].up) * radius < 0.4);
+  assert.ok(sites.every((site) => Math.abs(site.length() - 1) < 1e-8));
+});
+test("full throttle stops outside the Mars boulders and reverse immediately moves away", () => {
+  for (const fps of [20, 60, 120]) {
+    const trip = new Expedition();
+    move(trip, 6, 1);
+    assert.ok(trip.land());
+    move(trip, 6, 1, 0, 0, fps);
+    assert.equal(trip.near, 0);
+    assert.ok(trip.distance(0) >= 4.69);
+    move(trip, 1, -1, 0, 0, fps);
+    assert.equal(trip.near, -1);
+    assert.ok(trip.distance(0) > 9);
+  }
 });
