@@ -8,35 +8,41 @@ export function aimAxis(offset: number) {
   return Math.sign(offset) * Math.min(1, Math.max(0, (Math.abs(offset) - 0.13) / 0.72));
 }
 
-export class TouchFlight {
+export class TouchSteering {
   readonly pointer: number;
-  readonly planet: number;
+  readonly destination: number;
   private readonly x: number;
   private readonly y: number;
   private readonly range: number;
   private readonly holdAt: number;
   private dragged = false;
   turn = 0;
-  lift = 0;
+  vertical = 0;
 
-  constructor(event: PointerEvent, planet: number, shortSide: number) {
+  constructor(event: PointerEvent, destination: number, shortSide: number) {
     this.pointer = event.pointerId;
-    this.planet = planet;
+    this.destination = destination;
     this.x = event.clientX;
     this.y = event.clientY;
     // Give a child a little longer to tap a destination without starting a flight.
-    this.holdAt = event.timeStamp + (planet < 0 ? 120 : 260);
+    this.holdAt = event.timeStamp + (destination < 0 ? 120 : 260);
     this.range = Math.min(112, Math.max(70, shortSide * 0.22));
   }
 
-  isFlying(now: number) {
+  isSteering(now: number) {
     return this.dragged || now >= this.holdAt;
   }
 
   drag(x: number, y: number) {
     this.turn = aimAxis((x - this.x) / this.range);
-    this.lift = aimAxis((this.y - y) / this.range);
-    if (this.turn || this.lift) this.dragged = true;
+    this.vertical = aimAxis((this.y - y) / this.range);
+    if (this.turn || this.vertical) this.dragged = true;
+  }
+
+  thrust(onSurface: boolean) {
+    // Slow down before reversing, so a slight downward drift still drives forward.
+    const power = onSurface ? Math.max(-1, Math.min(1, 1 + this.vertical * 3)) : 1;
+    return power * (1 - 0.6 * Math.abs(this.turn));
   }
 }
 

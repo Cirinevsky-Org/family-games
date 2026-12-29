@@ -169,6 +169,117 @@ em {
   bottom: max(5%, env(safe-area-inset-bottom));
   max-width: 90vw;
 }
+#gesture {
+  position: absolute;
+  left: max(15%, 66px);
+  top: 71%;
+  translate: -50% -50%;
+  width: clamp(86px, 26vmin, 124px);
+  aspect-ratio: 1;
+  color: #ffffffc9;
+  filter: drop-shadow(0 1px 2px #081630d9);
+}
+#gesture svg:first-child {
+  width: 100%;
+  height: 100%;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+#gesture path.lit {
+  stroke: var(--gold);
+  stroke-width: 6;
+  filter: drop-shadow(0 0 4px #ffae25);
+}
+#gesture .glove {
+  display: none;
+  position: absolute;
+  left: 32%;
+  top: 44%;
+  width: 46%;
+  height: auto;
+  transform-origin: 39% 10%;
+  rotate: -22deg;
+}
+#gesture[data-demo] {
+  top: min(71%, calc(100% - 104px));
+  animation: demonstrate 3.2s both;
+}
+#gesture[data-demo] .glove {
+  display: block;
+  animation: sweep 3.2s both;
+}
+#gesture[data-demo="rover"] .glove {
+  animation-name: back-up;
+}
+#gesture[data-demo] svg:first-child path:first-of-type {
+  animation: light-up 3.2s both;
+}
+#gesture[data-demo="rocket"] svg:first-child path:nth-of-type(2),
+#gesture[data-demo="rover"] svg:first-child path:nth-of-type(3) {
+  animation: light-turn 3.2s both;
+}
+@keyframes demonstrate {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  0%,
+  15%,
+  52%,
+  100% {
+    translate: 0 0;
+  }
+  28%,
+  42% {
+    translate: 0 -88%;
+  }
+  68%,
+  82% {
+    translate: 105% 0;
+  }
+}
+@keyframes back-up {
+  0%,
+  52%,
+  100% {
+    translate: 0 0;
+  }
+  68%,
+  82% {
+    translate: 0 84%;
+  }
+}
+@keyframes light-up {
+  0%,
+  50%,
+  100% {
+    stroke: currentColor;
+  }
+  26%,
+  43% {
+    stroke: var(--gold);
+    stroke-width: 6;
+  }
+}
+@keyframes light-turn {
+  0%,
+  54%,
+  100% {
+    stroke: currentColor;
+  }
+  66%,
+  84% {
+    stroke: var(--gold);
+    stroke-width: 6;
+  }
+}
 #markers button {
   position: absolute;
   top: 0;
@@ -345,6 +456,11 @@ em {
   pointer-events: auto;
 }
 @media (max-aspect-ratio: 1/1) {
+  .touch-surface #hint {
+    bottom: max(4%, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 170px);
+    border-radius: 1.4em;
+  }
   #choices,
   #choices.system {
     grid-template-columns: repeat(3, 1fr);
@@ -408,6 +524,10 @@ em {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #gesture[data-demo],
+  #gesture[data-demo] * {
+    animation: none !important;
+  }
   #fade {
     transition: none;
     background: #101d44;

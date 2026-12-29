@@ -1,8 +1,9 @@
 import { createKeyboard } from "#shared/input/keyboard";
 import { icon } from "#shared/ui/icons";
 import { globe, illustration, rocket, star, tick } from "./art";
-import { aimAxis, controlMode, TouchFlight, WheelLift } from "./controls";
+import { aimAxis, controlMode, TouchSteering, WheelLift } from "./controls";
 import { destinations, Expedition, total, worlds, type Stop } from "./expedition";
+import { gestureGuide } from "./gesture";
 import { sound } from "./sound";
 import { createView } from "./view";
 import "../../../shared/ui/base.css";
@@ -25,7 +26,9 @@ const view = createView(document.querySelector("main")!, trip);
 const keyboard = createKeyboard();
 const mode = controlMode(navigator.userAgent, matchMedia("(pointer: coarse)").matches);
 const wheel = new WheelLift();
-let flight: TouchFlight | undefined;
+const guide = gestureGuide(element("gesture"));
+let touch: TouchSteering | undefined;
+stick.hidden = mode !== "desktop";
 let near = -1;
 let steer = 0,
   thrust = 0,
@@ -65,10 +68,15 @@ element("resume").insertAdjacentHTML("afterbegin", icon("play"));
 element("restart").insertAdjacentHTML("afterbegin", icon("reset"));
 takeoff.innerHTML = rocket;
 const canvas = view.stage.renderer.domElement;
-function beginFlight(e: PointerEvent, planet: number) {
-  if (!e.isPrimary || flight) return;
-  flight = new TouchFlight(e, planet, Math.min(innerWidth, innerHeight));
+function beginTouch(e: PointerEvent, destination: number) {
+  if (!e.isPrimary || touch) return;
+  touch = new TouchSteering(e, destination, Math.min(innerWidth, innerHeight));
   canvas.setPointerCapture(e.pointerId);
+  guide.touch(e.clientX, e.clientY);
+}
+function endTouch() {
+  touch = undefined;
+  guide.hide();
 }
 function aimRemote(e: PointerEvent) {
   if (remotePointer !== e.pointerId) return;
@@ -79,7 +87,7 @@ function aimRemote(e: PointerEvent) {
 canvas.onpointerdown = (e) => {
   if (!playing() || e.button !== 0) return;
   const planet = trip.world ? -1 : view.hit(e.clientX, e.clientY);
-  if (mode === "touch" && !trip.world) beginFlight(e, planet);
+  if (mode === "touch") beginTouch(e, planet);
   else if (planet !== -1) select(planet);
   else if (mode === "remote") {
     remotePointer = e.pointerId;
@@ -88,17 +96,17 @@ canvas.onpointerdown = (e) => {
   }
 };
 canvas.onpointermove = (e) => {
-  if (flight?.pointer === e.pointerId) flight.drag(e.clientX, e.clientY);
+  if (touch?.pointer === e.pointerId) touch.drag(e.clientX, e.clientY);
   else aimRemote(e);
 };
 canvas.onpointerup = (e) => {
-  if (flight?.pointer !== e.pointerId) return;
-  const gesture = flight;
-  flight = undefined;
-  if (!gesture.isFlying(e.timeStamp) && gesture.planet >= 0) select(gesture.planet);
+  if (touch?.pointer !== e.pointerId) return;
+  const gesture = touch;
+  endTouch();
+  if (!gesture.isSteering(e.timeStamp) && gesture.destination >= 0) select(gesture.destination);
 };
 canvas.onlostpointercapture = (e) => {
-  if (flight?.pointer === e.pointerId) flight = undefined;
+  if (touch?.pointer === e.pointerId) endTouch();
   if (remotePointer !== e.pointerId) return;
   remotePointer = undefined;
   steer = thrust = rise = 0;
@@ -115,7 +123,7 @@ window.addEventListener(
 const markers = worlds.map((_, i) => {
   const button = document.createElement("button");
   button.onpointerdown = (e) => {
-    if (mode === "touch" && playing() && !trip.world && e.button === 0) beginFlight(e, i);
+    if (mode === "touch" && playing() && e.button === 0) beginTouch(e, i);
   };
   button.onclick = () => select(i);
   element("markers").append(button);
@@ -123,7 +131,7 @@ const markers = worlds.map((_, i) => {
 });
 
 function resetPad() {
-  flight = undefined;
+  endTouch();
   steer = thrust = rise = 0;
   stickPointer = remotePointer = undefined;
   wheel.reset();
@@ -171,7 +179,7 @@ function updateLabels() {
   takeoff.hidden = !world;
   const touchFlight = mode === "touch" && !world;
   play.classList.toggle("touch-flight", touchFlight);
-  stick.hidden = mode === "remote" || touchFlight;
+  play.classList.toggle("touch-surface", mode === "touch" && !!world);
   lift.hidden = !!world || mode !== "desktop";
   markers.forEach((button, i) => {
     if (world && i >= world.stops.length) {
@@ -216,6 +224,7 @@ function start() {
     desktop: "Strelice za let · Kotačić ili Q i E za visinu · OK za odredišta",
   };
   showHint(hints[mode], mode === "remote" ? 10 : 6);
+  if (mode === "touch") guide.demo("rocket");
 }
 
 function pause() {
@@ -394,7 +403,7 @@ function drawMarkers() {
 
 let resized = true;
 view.stage.onResize(() => {
-  flight = undefined;
+  endTouch();
   resized = true;
 });
 view.stage.start(
@@ -411,14 +420,18 @@ view.stage.start(
         element("fade").classList.remove("active");
         if (trip.world) {
           if (!trip.world.orbit) audio.narrate("land");
-          showHint(trip.world.orbit ? "Leti iznad površine i pronađi zvijezde!" : "Provozaj se do zvijezda!");
+          if (mode === "touch") showHint("Drži prst i kreni. Povuci dolje za vožnju unatrag.");
+          else showHint(trip.world.orbit ? "Leti iznad površine i pronađi zvijezde!" : "Provozaj se do zvijezda!");
         }
       }
+      if (!transition && mode === "touch" && trip.world && !trip.world.orbit) guide.demo("rover");
     } else if (playing()) {
-      if (flight?.isFlying(performance.now())) {
-        const turn = flight.turn;
-        const assist = !flight.lift && Math.abs(turn) < 0.08 ? trip.approachLift() : 0;
-        trip.move(dt, 1 - 0.6 * Math.abs(turn), turn, flight.lift || assist);
+      if (touch?.isSteering(performance.now())) {
+        const { turn, vertical } = touch;
+        const gas = touch.thrust(!!trip.world);
+        const lift = trip.world ? 0 : vertical || (Math.abs(turn) < 0.08 ? trip.approachLift() : 0);
+        guide.point(turn, trip.world ? gas : vertical);
+        trip.move(dt, gas, turn, lift);
       } else {
         const turn = steer || keyboard.axis(["ArrowLeft", "KeyA"], ["ArrowRight", "KeyD"]);
         const gas = thrust || keyboard.axis(["ArrowDown", "KeyS"], ["ArrowUp", "KeyW"]);

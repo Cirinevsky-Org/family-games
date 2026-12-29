@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
-import { aimAxis, controlMode, TouchFlight, WheelLift } from "./src/controls.ts";
+import { aimAxis, controlMode, TouchSteering, WheelLift } from "./src/controls.ts";
 import { Expedition, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
@@ -28,18 +28,35 @@ test("webOS takes precedence over touch and pointer jitter leaves the rocket lev
 
 test("a short planet tap tolerates jitter, while a hold or drag starts manual flight", () => {
   const start = { pointerId: 2, clientX: 321, clientY: 215, timeStamp: 700 };
-  const tap = new TouchFlight(start, 0, 390);
+  const tap = new TouchSteering(start, 0, 390);
   tap.drag(318, 221);
-  assert.ok(!tap.isFlying(895));
-  assert.ok(tap.isFlying(1000));
+  assert.ok(!tap.isSteering(895));
+  assert.ok(tap.isSteering(1000));
 
-  const drag = new TouchFlight(start, 0, 390);
+  const drag = new TouchSteering(start, 0, 390);
   drag.drag(281, 145);
-  assert.ok(drag.turn < 0 && drag.lift > 0);
+  assert.ok(drag.turn < 0 && drag.vertical > 0);
   drag.drag(361, 285);
-  assert.ok(drag.turn > 0 && drag.lift < 0);
+  assert.ok(drag.turn > 0 && drag.vertical < 0);
   drag.drag(321, 215);
-  assert.ok(!drag.turn && !drag.lift && drag.isFlying(845));
+  assert.ok(!drag.turn && !drag.vertical && drag.isSteering(845));
+});
+
+test("holding drives the rover forward and a deliberate downward drag reverses only surface travel", () => {
+  for (const shortSide of [320, 390, 768]) {
+    const touch = new TouchSteering({ pointerId: 1, clientX: 120, clientY: 165, timeStamp: 0 }, -1, shortSide);
+    assert.ok(touch.isSteering(150));
+    assert.equal(touch.thrust(true), 1);
+    touch.drag(120, 181);
+    assert.ok(touch.thrust(true) > 0);
+    touch.drag(120, 255);
+    assert.equal(touch.thrust(true), -1);
+    assert.equal(touch.thrust(false), 1);
+    touch.drag(195, 255);
+    assert.ok(touch.turn > 0 && touch.thrust(true) < 0);
+    touch.drag(120, 165);
+    assert.equal(touch.thrust(true), 1);
+  }
 });
 
 test("touch flight adjusts height for the planet ahead without turning or setting a destination", () => {
