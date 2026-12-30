@@ -1,11 +1,12 @@
 import { names } from "#shared/ui/animals";
 import { icon } from "#shared/ui/icons";
 import { setupPlay } from "#shared/ui/play";
+import musicUrl from "../assets/kuhinja.mp3";
 import { bell, customer, ingredient, plate, shelf, star } from "./art";
 import { describe, newOrders, remaining, type Topping } from "./orders";
 import "./kitchen.css";
 
-const { speak, cue, playTone } = setupPlay();
+const { speak, cue, playTone } = setupPlay(musicUrl);
 const guest = document.querySelector<HTMLElement>("#guest")!;
 const order = document.querySelector<HTMLButtonElement>("#order")!;
 const dish = document.querySelector<HTMLElement>("#dish")!;

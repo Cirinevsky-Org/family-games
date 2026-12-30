@@ -50,13 +50,29 @@ function controls() {
   };
 }
 
-export function setupPlay() {
+export function setupPlay(musicUrl?: string) {
   controls();
   showFps();
   const button = document.querySelector<HTMLButtonElement>("[data-sound]")!;
   const speech = window.speechSynthesis;
   let enabled = true;
+  let music: HTMLAudioElement | undefined;
   let context: AudioContext | undefined;
+  function resumeMusic() {
+    if (enabled && !document.hidden && music?.paused) void music.play().catch(() => {});
+  }
+  if (musicUrl) {
+    // Wait for a user gesture before loading the track. The sound button handles mute before this click bubbles.
+    window.addEventListener("click", () => {
+      if (!enabled || document.hidden) return;
+      if (!music) {
+        music = new Audio(musicUrl);
+        music.loop = true;
+      }
+      resumeMusic();
+    });
+    window.addEventListener("pageshow", resumeMusic);
+  }
   function unlock() {
     if (!enabled || !window.AudioContext) return;
     try {
@@ -67,6 +83,7 @@ export function setupPlay() {
     }
   }
   function quiet() {
+    music?.pause();
     speech?.cancel();
     if (context) void context.close().catch(() => {});
     context = undefined;
@@ -86,6 +103,7 @@ export function setupPlay() {
   window.addEventListener("pagehide", quiet);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) quiet();
+    else resumeMusic();
   });
 
   // Prime the device voice list. Some browsers populate it asynchronously.
