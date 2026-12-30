@@ -1,5 +1,6 @@
 import * as T from "three";
-import { locations, orbitTilt, sun, worlds, type World } from "./expedition";
+import earthUrl from "../assets/earth.webp";
+import { earth, locations, orbitTilt, sun, worlds, type World } from "./expedition";
 import { batch, pebble, random } from "./shapes";
 
 const table = Float32Array.from({ length: 65536 }, () => random());
@@ -106,7 +107,13 @@ function stripes(world: World, x: number, y: number) {
 }
 
 function planetMap(world: World) {
-  const width = world.name === "Zemlja" || world.name === "Mars" || world.name === "Mjesec" ? 512 : 256;
+  if (world === earth) {
+    const map = new T.TextureLoader().load(earthUrl);
+    map.colorSpace = T.SRGBColorSpace;
+    map.wrapS = T.RepeatWrapping;
+    return map;
+  }
+  const width = world.name === "Mars" || world.name === "Mjesec" ? 512 : 256;
   const ctx = paint(width, (x, y) => {
     if (world.orbit || world.name === "Venera") return stripes(world, x, y);
     const latitude = Math.abs(2 * y - 1);
@@ -117,10 +124,7 @@ function planetMap(world: World) {
     const detail = mist(u * 2, v * 3 + n * 2);
     if (world.name === "Mjesec") return n < 0.44 ? 0x8597bc : n < 0.48 ? 0xa2b2cc : detail > 0.56 ? 0xd4e0ea : 0xbfcce0;
     if (latitude > 0.91 + 0.16 * (n - 0.5)) return 0xf3fcff;
-    if (world.name === "Mars") return n < 0.36 ? 0x9d3542 : n < 0.45 ? 0xcf4f39 : n < 0.52 ? 0xee7043 : detail > 0.58 ? 0xffba70 : 0xff9358;
-    if (mist(u + 9, v * 4 + 2 * n) > 0.645) return 0xf2ffff;
-    if (n < 0.57) return n < 0.515 ? 0x1464da : n < 0.55 ? 0x138cf3 : 0x26cbe7;
-    return n < 0.582 ? 0xffdf8c : detail > 0.55 ? 0x64b84f : 0x97db52;
+    return n < 0.36 ? 0x9d3542 : n < 0.45 ? 0xcf4f39 : n < 0.52 ? 0xee7043 : detail > 0.58 ? 0xffba70 : 0xff9358;
   });
   if (world.name === "Jupiter" || world.name === "Neptun" || world.name === "Sunce") {
     const colors =
@@ -257,7 +261,10 @@ function planet(world: World) {
       #include <colorspace_fragment>
     }`,
   });
-  const body = new T.Mesh(new T.SphereGeometry(world.radius, 40, 24), material);
+  const body = new T.Mesh(
+    world === earth ? new T.SphereGeometry(world.radius, 72, 48) : new T.SphereGeometry(world.radius, 40, 24),
+    material,
+  );
   body.position.copy(world.center);
   if (world.name === "Vesta") {
     const vertices = body.geometry.getAttribute("position");
@@ -269,6 +276,7 @@ function planet(world: World) {
     }
     body.geometry.computeVertexNormals();
   }
+  if (world === earth) body.rotation.y = -Math.PI / 2;
   if (world.name === "Sunce") solarAtmosphere(body, world);
   if (world.name === "Uran" || world.name === "Saturn") {
     rings(body, world);

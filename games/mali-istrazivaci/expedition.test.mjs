@@ -2,18 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { aimAxis, controlMode, TouchSteering, WheelLift } from "./src/controls.ts";
-import { Expedition, worlds, sites, drive, radius, total } from "./src/expedition.ts";
+import { Expedition, earth, geography, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
   for (let i = 0; i < seconds * fps; i++) trip.move(1 / fps, thrust, turn, lift);
 }
 
-test("each discovery has a recording even without device speech", () => {
+test("the 42 original discoveries keep their offline recordings", () => {
+  let recorded = 0;
   for (const world of worlds) {
     for (const { item } of world.stops) {
+      if (geography.some((place) => place.item === item)) continue;
+      recorded++;
       assert.ok(statSync(new URL(`./assets/${item}.mp3`, import.meta.url)).size > 1000, item);
     }
   }
+  assert.equal(recorded, 42);
 });
 
 test("webOS takes precedence over touch and pointer jitter leaves the rocket level", () => {
@@ -173,7 +177,8 @@ test("assisted flight reaches every destination from every launch, including obs
         assert.equal(trip.near, i, `${from?.name} to ${to.name} at ${fps} fps`);
         assert.equal(trip.target, undefined);
         assert.ok(trip.land());
-        assert.equal(trip.discover(), undefined);
+        if (to === earth) assert.ok(trip.up.angleTo(trip.position.clone().sub(earth.center)) < 1e-6);
+        else assert.equal(trip.discover(), undefined);
       }
     }
   }
@@ -242,5 +247,87 @@ test("full throttle stops outside the Mars boulders and reverse immediately move
     move(trip, 1, -1, 0, 0, fps);
     assert.equal(trip.near, -1);
     assert.ok(trip.distance(0) > 9);
+  }
+});
+
+test("Earth has seven continents and five oceans with distinct destinations on the map", () => {
+  assert.deepEqual(
+    geography.map((stop) => stop.name),
+    [
+      "Europa",
+      "Afrika",
+      "Azija",
+      "Sjeverna Amerika",
+      "Južna Amerika",
+      "Australija",
+      "Antarktika",
+      "Atlantski ocean",
+      "Tihi ocean",
+      "Indijski ocean",
+      "Arktički ocean",
+      "Južni ocean",
+    ],
+  );
+  assert.equal(new Set(worlds.flatMap((world) => world.stops.map((stop) => stop.item))).size, total);
+  for (const a of earth.stops) {
+    assert.ok(Math.abs(a.point.length() - 1) < 1e-8);
+    for (const b of earth.stops) if (a !== b) assert.ok(a.point.angleTo(b.point) * radius > 12);
+  }
+});
+
+test("continuous Earth flight preserves the approach, crosses both poles and climbs back into space", () => {
+  for (const fps of [10, 60, 120]) {
+    const trip = new Expedition();
+    trip.position.copy(earth.center).addScaledVector(trip.forward, -24);
+    const start = trip.position.clone();
+    assert.ok(trip.land() && trip.flying);
+    assert.ok(start.equals(trip.position));
+    move(trip, 2, 0, 0, -1, fps);
+    assert.equal(trip.altitude, 2);
+    const low = trip.speedLimit;
+    const origin = trip.up.clone();
+    move(trip, (Math.PI * 2 * radius) / low + 0.25, 1, 0, 0, fps);
+    assert.ok(origin.angleTo(trip.up) < 0.05);
+    assert.ok(Math.abs(trip.position.distanceTo(earth.center) - earth.radius - 2) < 1e-6);
+    move(trip, 1, 0, 0, 1, fps);
+    assert.ok(trip.speedLimit > low);
+    const exit = trip.up.clone();
+    move(trip, 2, 0, 0, 1, fps);
+    assert.equal(trip.world, undefined);
+    assert.ok(exit.angleTo(trip.position.clone().sub(earth.center)) < 0.35);
+    assert.equal(trip.near, -1);
+  }
+});
+
+test("autopilot can cross the date line, return to a continent, and give control back to the pilot", () => {
+  const trip = new Expedition();
+  trip.target = worlds.indexOf(earth);
+  move(trip, 8);
+  assert.ok(trip.land());
+  for (const i of [2, 8, 2]) {
+    trip.target = i;
+    move(trip, 12);
+    assert.equal(trip.discover(), earth.stops[i]);
+  }
+  assert.equal(trip.found.size, 2);
+  trip.target = 4;
+  move(trip, 0.2, 1, 1, -1);
+  assert.equal(trip.target, undefined);
+  trip.climbToSpace();
+  move(trip, 3);
+  assert.equal(trip.world, undefined);
+});
+
+test("Earth captures a direct approach but never interrupts a flight to another planet", () => {
+  for (const assisted of [true, false]) {
+    const trip = new Expedition();
+    trip.forward.copy(earth.center).setY(0).normalize();
+    if (assisted) trip.target = worlds.indexOf(earth);
+    for (let frame = 0; frame < 300 && !trip.enteringEarth; frame++) {
+      trip.move(1 / 60, assisted ? 0 : 1, 0, 0);
+    }
+    assert.ok(trip.enteringEarth);
+    trip.target = 0;
+    assert.ok(!trip.enteringEarth);
   }
 });

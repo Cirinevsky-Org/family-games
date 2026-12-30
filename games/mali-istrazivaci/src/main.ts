@@ -1,8 +1,8 @@
 import { createKeyboard } from "#shared/input/keyboard";
 import { icon } from "#shared/ui/icons";
-import { globe, illustration, rocket, star, tick } from "./art";
+import { atlasPin, globe, illustration, rocket, star, tick } from "./art";
 import { aimAxis, controlMode, TouchSteering, WheelLift } from "./controls";
-import { destinations, Expedition, total, worlds, type Stop } from "./expedition";
+import { destinations, earth, geography, markerCount, Expedition, total, worlds, type Stop } from "./expedition";
 import { gestureGuide } from "./gesture";
 import { sound } from "./sound";
 import { createView } from "./view";
@@ -28,6 +28,7 @@ const mode = controlMode(navigator.userAgent, matchMedia("(pointer: coarse)").ma
 const wheel = new WheelLift();
 const guide = gestureGuide(element("gesture"));
 let touch: TouchSteering | undefined;
+let touchWorld: typeof trip.world;
 stick.hidden = mode !== "desktop";
 let near = -1;
 let steer = 0,
@@ -70,6 +71,7 @@ takeoff.innerHTML = rocket;
 const canvas = view.stage.renderer.domElement;
 function beginTouch(e: PointerEvent, destination: number) {
   if (!e.isPrimary || touch) return;
+  touchWorld = trip.world;
   touch = new TouchSteering(e, destination, Math.min(innerWidth, innerHeight));
   canvas.setPointerCapture(e.pointerId);
   guide.touch(e.clientX, e.clientY);
@@ -82,7 +84,7 @@ function aimRemote(e: PointerEvent) {
   if (remotePointer !== e.pointerId) return;
   steer = aimAxis((2 * e.clientX) / innerWidth - 1);
   thrust = 1 - 0.6 * Math.abs(steer);
-  rise = trip.world ? 0 : aimAxis(1 - (2 * e.clientY) / innerHeight);
+  rise = !trip.flying ? 0 : aimAxis(1 - (2 * e.clientY) / innerHeight);
 }
 canvas.onpointerdown = (e) => {
   if (!playing() || e.button !== 0) return;
@@ -103,7 +105,7 @@ canvas.onpointerup = (e) => {
   if (touch?.pointer !== e.pointerId) return;
   const gesture = touch;
   endTouch();
-  if (!gesture.isSteering(e.timeStamp) && gesture.destination >= 0) select(gesture.destination);
+  if (touchWorld === trip.world && !gesture.isSteering(e.timeStamp) && gesture.destination >= 0) select(gesture.destination);
 };
 canvas.onlostpointercapture = (e) => {
   if (touch?.pointer === e.pointerId) endTouch();
@@ -114,13 +116,13 @@ canvas.onlostpointercapture = (e) => {
 window.addEventListener(
   "wheel",
   (e) => {
-    if (!playing() || trip.world || e.ctrlKey || !e.deltaY) return;
+    if (!playing() || !trip.flying || e.ctrlKey || !e.deltaY) return;
     e.preventDefault();
     wheel.scroll(e.deltaY);
   },
   { passive: false },
 );
-const markers = worlds.map((_, i) => {
+const markers = Array.from({ length: markerCount }, (_, i) => {
   const button = document.createElement("button");
   button.onpointerdown = (e) => {
     if (mode === "touch" && playing() && e.button === 0) beginTouch(e, i);
@@ -180,19 +182,20 @@ function updateLabels() {
   const touchFlight = mode === "touch" && !world;
   play.classList.toggle("touch-flight", touchFlight);
   play.classList.toggle("touch-surface", mode === "touch" && !!world);
-  lift.hidden = !!world || mode !== "desktop";
+  lift.hidden = !trip.flying || mode !== "desktop";
+  play.classList.toggle("globe", world === earth);
   markers.forEach((button, i) => {
-    if (world && i >= world.stops.length) {
+    if (i >= (world?.stops.length ?? worlds.length)) {
       button.hidden = true;
       return;
     }
-    const stop = world?.stops[i];
-    const planet = worlds[i]!;
-    const found = stop ? trip.found.has(stop.item) : planet.stops.every((s) => trip.found.has(s.item));
-    button.className = stop ? "site" : "planet";
-    button.innerHTML = (found ? tick : stop ? star : "") + "<span>" + (stop?.name ?? planet.name) + "</span>";
-    button.setAttribute("aria-label", stop?.name ?? planet.name);
-    button.style.setProperty("--color", planet.color);
+    const choice = world ? world.stops[i]! : worlds[i]!;
+    const site = "item" in choice;
+    const found = site ? trip.found.has(choice.item) : choice.stops.every((stop) => trip.found.has(stop.item));
+    button.className = site ? "site" : "planet";
+    button.innerHTML = (found ? tick : site ? star : "") + "<span>" + choice.name + "</span>";
+    button.setAttribute("aria-label", choice.name);
+    if (!site) button.style.setProperty("--color", choice.color);
   });
 }
 
@@ -239,13 +242,15 @@ function pause() {
   const choices = element("choices");
   choices.replaceChildren();
   choices.classList.toggle("system", !trip.world);
+  choices.classList.toggle("atlas", trip.world === earth);
   const world = trip.world;
   (world?.stops ?? destinations).forEach((choice, index) => {
     const i = "item" in choice ? index : worlds.indexOf(choice);
     const button = document.createElement("button");
     const complete = "item" in choice ? trip.found.has(choice.item) : choice.stops.every((stop) => trip.found.has(stop.item));
-    button.innerHTML =
-      ("item" in choice ? illustration(choice.item) : globe(choice)) + "<span>" + choice.name + "</span>" + (complete ? tick : "");
+    const place = world === earth ? geography[index] : undefined;
+    const art = place ? atlasPin(place.latitude, place.longitude) : "item" in choice ? illustration(choice.item) : globe(choice);
+    button.innerHTML = art + "<span>" + choice.name + "</span>" + (complete ? tick : "");
     button.onclick = () => {
       resume();
       select(i);
@@ -278,7 +283,13 @@ function switchScene() {
 }
 
 function depart() {
-  if (playing() && trip.world) switchScene();
+  if (!playing() || !trip.world) return;
+  if (trip.world === earth) {
+    trip.climbToSpace();
+    resetPad();
+    audio.launch();
+    showHint("");
+  } else switchScene();
 }
 
 function explain(stop: Stop) {
@@ -290,10 +301,22 @@ function explain(stop: Stop) {
   audio.narrate(stop.item, stop.fact);
 }
 
+function enterEarth() {
+  trip.land();
+  wheel.reset();
+  proximity(-1);
+  updateLabels();
+  audio.cue("good");
+  showHint(
+    mode === "touch" ? "Povuci gore za uspon · Dodirni zvijezdu za let" : "Leti iznad kontinenata · Podigni se za povratak u svemir",
+  );
+}
+
 function activate() {
   if (!playing() || near < 0) return;
   if (!trip.world) {
-    switchScene();
+    if (worlds[near] === earth) enterEarth();
+    else switchScene();
     return;
   }
   const count = trip.found.size;
@@ -308,17 +331,21 @@ function proximity(index: number) {
   near = index;
   action.hidden = index < 0;
   if (index < 0) return;
-  const stop = trip.world?.stops[index];
+  if (trip.world) {
+    const stop = trip.world.stops[index]!;
+    action.innerHTML = illustration(stop.item) + stop.name;
+    action.setAttribute("aria-label", stop.name);
+    hint.hidden = true;
+    if (!trip.found.has(stop.item)) activate();
+    return;
+  }
   const body = worlds[index]!;
   const label = (body.orbit ? "Istraži" : "Sleti") + " · " + body.name;
-  action.innerHTML = stop ? illustration(stop.item) + stop.name : icon("trail") + label;
-  action.setAttribute("aria-label", stop?.name ?? label);
-  if (stop) hint.hidden = true;
-  if (!stop) {
-    if (body.orbit) audio.cue("good");
-    else audio.narrate("near");
-    showHint("");
-  } else if (!trip.found.has(stop.item)) activate();
+  action.innerHTML = icon("trail") + label;
+  action.setAttribute("aria-label", label);
+  if (body.orbit) audio.cue("good");
+  else audio.narrate("near");
+  showHint("");
 }
 
 element("start").onclick = start;
@@ -355,8 +382,9 @@ function drawMarkers() {
   const w = document.documentElement.clientWidth,
     h = document.documentElement.clientHeight;
   const top = w <= h ? 137 : Math.max(86, h * 0.13);
-  const bottom = h - Math.max(146, Math.min(w, h) * 0.26);
-  const gap = Math.max(trip.world ? 112 : 86, Math.min(w, h) * 0.15);
+  const onEarth = trip.world === earth;
+  const bottom = h - (onEarth && mode !== "desktop" ? 94 : Math.max(146, Math.min(w, h) * 0.26));
+  const gap = onEarth ? 168 : Math.max(trip.world ? 112 : 86, Math.min(w, h) * 0.15);
   function overlaps(x: number, y: number) {
     for (let j = 0; j < placed; j++) {
       const other = occupied[j]!;
@@ -370,20 +398,33 @@ function drawMarkers() {
     const i = trip.target === undefined ? n : (n + trip.target) % count;
     const button = markers[i]!;
     const cue = view.cues[i]!;
-    if (near === i) {
+    if (near === i || (cue.occluded && trip.target !== i)) {
       button.hidden = true;
       continue;
     }
     let x = (w * (1 + cue.x)) / 2,
       y = (h * (1 - cue.y)) / 2;
-    if (trip.world?.orbit && Math.abs(x - w / 2) < w * 0.1) y = Math.min(y, h * 0.28);
-    const edge = cue.edge || x < 65 || x > w - 65 || y < top || y > bottom || (!fact.hidden && y < top + 100) || overlaps(x, y);
+    if (trip.world?.orbit && !onEarth && Math.abs(x - w / 2) < w * 0.1) y = Math.min(y, h * 0.28);
+    const margin = onEarth ? 90 : 65;
+    if (onEarth && Math.abs(x - w / 2) < Math.min(w, h) * 0.16 + 72 && Math.abs(y - h * 0.62) < h * 0.2) {
+      y = h * 0.35;
+    }
+    const edge =
+      cue.occluded ||
+      cue.edge ||
+      x < margin ||
+      x > w - margin ||
+      y < top ||
+      y > bottom ||
+      (!fact.hidden && y < top + 100) ||
+      overlaps(x, y);
     if (edge) {
-      if (!trip.world && trip.target !== i) {
+      if (trip.flying && trip.target !== i) {
         button.hidden = true;
         continue;
       }
-      x = x < w / 2 ? 49 : w - 49;
+      const inset = onEarth ? 71 : 49;
+      x = x < w / 2 ? inset : w - inset;
       y = top + (w <= h && !fact.hidden ? 120 : 0);
       while (overlaps(x, y) && y <= bottom) y += Math.max(48, h * 0.06);
       if (y > bottom) {
@@ -426,19 +467,27 @@ view.stage.start(
       }
       if (!transition && mode === "touch" && trip.world && !trip.world.orbit) guide.demo("rover");
     } else if (playing()) {
+      const before = trip.world;
       if (touch?.isSteering(performance.now())) {
         const { turn, vertical } = touch;
-        const gas = touch.thrust(!!trip.world);
-        const lift = trip.world ? 0 : vertical || (Math.abs(turn) < 0.08 ? trip.approachLift() : 0);
-        guide.point(turn, trip.world ? gas : vertical);
+        const gas = touch.thrust(!trip.flying);
+        const lift = !trip.flying ? 0 : vertical || (!trip.world && Math.abs(turn) < 0.08 ? trip.approachLift() : 0);
+        guide.point(turn, trip.flying ? vertical : gas);
         trip.move(dt, gas, turn, lift);
       } else {
         const turn = steer || keyboard.axis(["ArrowLeft", "KeyA"], ["ArrowRight", "KeyD"]);
         const gas = thrust || keyboard.axis(["ArrowDown", "KeyS"], ["ArrowUp", "KeyW"]);
-        const altitude = trip.world ? 0 : wheel.step(dt) || rise || keyboard.axis(["KeyQ"], ["KeyE"]);
+        const altitude = !trip.flying ? 0 : wheel.step(dt) || rise || keyboard.axis(["KeyQ"], ["KeyE"]);
         trip.move(dt, gas, turn, altitude);
       }
-      audio.motor(trip.speed, !!trip.world);
+      if (before === earth && !trip.world) {
+        proximity(-1);
+        updateLabels();
+        showHint("Ponovno smo u svemiru!", 2);
+      } else if (!before && trip.enteringEarth) {
+        enterEarth();
+      }
+      audio.motor(trip.speed / trip.speedLimit, !trip.flying);
       const index = trip.near;
       const active = trip.target !== undefined && trip.target !== index ? -1 : index;
       if (near !== active) proximity(active);

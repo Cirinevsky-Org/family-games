@@ -1,4 +1,5 @@
 import type { Item, World } from "./expedition";
+import atlasUrl from "../assets/atlas.webp?inline";
 
 function picture(shapes: string, width = 100, height = width) {
   return `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}">${shapes}</svg>`;
@@ -173,6 +174,18 @@ const objects = {
 
 const illustrations: Record<Item, string> = {
   ...objects,
+  europe: objects.earth,
+  africa: objects.dunes,
+  asia: objects.peaks,
+  australia: objects.dunes,
+  northAmerica: objects.tree,
+  southAmerica: objects.flowers,
+  antarctica: objects.ice,
+  atlantic: objects.water,
+  pacific: objects.water,
+  indian: objects.water,
+  arctic: objects.ice,
+  southern: objects.water,
   mare: objects.crater,
   canyon: objects.mountain,
   rays: objects.crater,
@@ -195,6 +208,17 @@ const illustrations: Record<Item, string> = {
   dark: objects.spot.replace("#ff7040", "#3070bb").replace("#b7391e", "#16298d"),
   far: star,
 };
+
+export function atlasPin(latitude: number, longitude: number) {
+  return picture(
+    `
+    <image href="${atlasUrl}" x="0" y="12" width="360" height="180" />
+    <circle cx="${180 + longitude}" cy="${102 - latitude}" r="22" fill="#ffdf32" stroke="#351f56" stroke-width="9"/>
+    <circle cx="${180 + longitude}" cy="${102 - latitude}" r="9" fill="#fff"/>`,
+    360,
+    204,
+  );
+}
 
 export function illustration(item: Item) {
   return illustrations[item];

@@ -1,5 +1,26 @@
 import { MathUtils, Vector3 } from "three";
 
+// The globe faces Greenwich along +Z. Positive longitude goes east towards +X.
+function place<Item extends string>(item: Item, name: string, latitude: number, longitude: number, fact: string) {
+  const point = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(90 - latitude), MathUtils.degToRad(longitude));
+  return { item, name, point, latitude, longitude, fact };
+}
+
+export const geography = [
+  place("europe", "Europa", 50, 16, "Europa! Ovdje je i Hrvatska. Vidiš li Italiju u obliku čizme?"),
+  place("africa", "Afrika", 9, 20, "Afrika! Na sjeveru se proteže golema pustinja Sahara."),
+  place("asia", "Azija", 47, 98, "Azija! To je najveći kontinent na Zemlji."),
+  place("northAmerica", "Sjeverna Amerika", 48, -104, "Sjeverna Amerika! Na sjeveru ovog kontinenta žive polarni medvjedi."),
+  place("southAmerica", "Južna Amerika", -17, -55, "Južna Amerika! Ovdje rijeka Amazona teče kroz golemu prašumu."),
+  place("australia", "Australija", -25, 134, "Australija! Ovo je najmanji kontinent i dom klokana."),
+  place("antarctica", "Antarktika", -82, 50, "Antarktika! Na ovom ledenom kontinentu nalazi se Južni pol."),
+  place("atlantic", "Atlantski ocean", 20, -40, "Atlantski ocean! Preko njega možemo letjeti iz Europe do Sjeverne Amerike."),
+  place("pacific", "Tihi ocean", 0, -155, "Tihi ocean! To je najveći ocean na Zemlji."),
+  place("indian", "Indijski ocean", -19, 79, "Indijski ocean! Na jednoj strani je Afrika, a na drugoj Australija."),
+  place("arctic", "Arktički ocean", 87, 0, "Arktički ocean! Ispod leda na Sjevernom polu nalazi se more."),
+  place("southern", "Južni ocean", -63, -32, "Južni ocean! Njegove hladne vode okružuju Antarktiku."),
+];
+
 export const worlds = [
   {
     name: "Mjesec",
@@ -43,21 +64,18 @@ export const worlds = [
     name: "Zemlja",
     center: new Vector3(45, 4, -86),
     radius: 16,
-    orbit: false,
+    orbit: true,
     sky: "#43c0dc",
     color: "#35cce8",
     highlight: "#bbfff4",
     shadow: "#1660b6",
     stops: [
-      { item: "water", name: "More", fact: "Zemlja iz svemira izgleda plavo jer je većina njezine površine pod vodom." },
-      { item: "tree", name: "Stablo", fact: "Stabla nam daju kisik koji dišemo." },
-      { item: "cloud", name: "Oblak", fact: "U oblaku se skrivaju sitne kapljice vode ili kristalići leda." },
-      { item: "peaks", name: "Planine", fact: "Visoko u planinama hladnije je nego u dolini. Zato na vrhovima može biti snijega i ljeti." },
-      {
-        item: "flowers",
-        name: "Cvijeće",
-        fact: "Dok leti od cvijeta do cvijeta, pčela prenosi pelud. Tako pomaže biljkama da stvore sjemenke.",
-      },
+      ...geography,
+      place("water", "More", 16, -74, "Zemlja iz svemira izgleda plavo jer je većina njezine površine pod vodom."),
+      place("tree", "Stablo", -3, -64, "Stabla nam daju kisik koji dišemo."),
+      place("cloud", "Oblak", 30, -170, "U oblaku se skrivaju sitne kapljice vode ili kristalići leda."),
+      place("peaks", "Planine", 29, 86, "Visoko u planinama hladnije je nego u dolini. Zato na vrhovima može biti snijega i ljeti."),
+      place("flowers", "Cvijeće", -29, 25, "Dok leti od cvijeta do cvijeta, pčela prenosi pelud. Tako pomaže biljkama da stvore sjemenke."),
     ],
   },
   {
@@ -211,6 +229,12 @@ export type Item = World["stops"][number]["item"];
 export type Stop = World["stops"][number];
 export const radius = 48;
 export const total = worlds.reduce((sum, world) => sum + world.stops.length, 0);
+export const earth = worlds[2];
+const earthIndex = worlds.indexOf(earth);
+const departureHeight = 16;
+const cruisingHeight = 5;
+const earthSites = earth.stops.map((stop) => stop.point);
+export const markerCount = Math.max(worlds.length, earthSites.length);
 export const sun = worlds[3];
 function solarDistance(world: World) {
   return world.center.distanceToSquared(sun.center);
@@ -243,6 +267,7 @@ const orbitalSites = worlds.map((world) => [
 ]);
 
 export function locations(world: World) {
+  if (world === earth) return earthSites;
   return world.orbit ? orbitalSites[worlds.indexOf(world)]! : sites;
 }
 const clearance: Partial<Record<Item, number>> = {
@@ -269,8 +294,30 @@ export class Expedition {
   target: number | undefined;
   private direction = new Vector3();
   private right = new Vector3();
-  private pitch = 0;
   private offset = new Vector3();
+  private pitch = 0;
+  altitude = 0;
+  private desiredAltitude = 0;
+
+  get enteringEarth() {
+    if (this.world) return false;
+    if (this.target !== undefined) return this.target === earthIndex && this.near === earthIndex;
+    return this.distance(earthIndex) < 7;
+  }
+
+  get flying() {
+    return !this.world || this.world === earth;
+  }
+
+  get speedLimit() {
+    if (this.world === earth) return 10 + this.altitude * 1.65;
+    return this.world ? drive : cruise;
+  }
+
+  climbToSpace() {
+    this.desiredAltitude = departureHeight;
+    this.target = undefined;
+  }
 
   distance(index: number) {
     if (this.world) return radius * this.up.angleTo(locations(this.world)[index]!);
@@ -287,7 +334,16 @@ export class Expedition {
     const index = this.near;
     if (this.world || index < 0) return false;
     this.world = worlds[index];
-    this.resetMotion();
+    if (this.world === earth) {
+      this.up.subVectors(this.position, earth.center).normalize();
+      this.altitude = this.position.distanceTo(earth.center) - earth.radius;
+      this.desiredAltitude = cruisingHeight;
+      this.forward.projectOnPlane(this.up);
+      if (this.forward.lengthSq() < 0.01) this.forward.copy(vertical).projectOnPlane(this.up);
+      this.forward.normalize();
+      this.speed = this.turn = this.pitch = 0;
+      this.target = undefined;
+    } else this.resetMotion();
     return true;
   }
 
@@ -295,6 +351,16 @@ export class Expedition {
     if (!this.world) return;
     const origin = this.world;
     this.world = undefined;
+    if (origin === earth) {
+      this.position.copy(earth.center).addScaledVector(this.up, earth.radius + departureHeight);
+      this.forward.copy(this.up).setY(0);
+      if (this.forward.lengthSq() < 1e-8) this.forward.set(0, 0, 1);
+      this.forward.normalize();
+      this.up.copy(vertical);
+      this.speed = this.turn = this.pitch = 0;
+      this.target = undefined;
+      return;
+    }
     this.resetMotion();
     this.position
       .copy(origin.center)
@@ -385,11 +451,20 @@ export class Expedition {
   }
 
   move(dt: number, thrust: number, steer: number, lift: number) {
-    const limit = this.world ? drive : cruise;
+    if (this.world === earth) {
+      if (this.target !== undefined && this.desiredAltitude === departureHeight) this.desiredAltitude = cruisingHeight;
+      if (lift) this.desiredAltitude = MathUtils.clamp(this.altitude + lift * dt * 6, 2, departureHeight);
+      this.altitude = lift ? this.desiredAltitude : MathUtils.damp(this.altitude, this.desiredAltitude, 2.4, dt);
+      if (this.altitude >= departureHeight - 0.1) {
+        this.launch();
+        return;
+      }
+    }
+    const limit = this.speedLimit;
     const desired = this.direction;
     if (thrust || steer || lift) this.target = undefined;
     if (this.target !== undefined) {
-      const remaining = this.distance(this.target) - (this.world ? 4.5 : 10);
+      const remaining = this.distance(this.target) - (this.world === earth ? 2 : this.world ? 4.5 : 10);
       if (remaining <= 0.3) {
         this.target = undefined;
       } else {
@@ -403,7 +478,7 @@ export class Expedition {
             : Math.atan2(this.right.crossVectors(this.forward, this.up).dot(desired), this.forward.dot(desired));
         steer = MathUtils.clamp(angle * 2.7, -1, 1);
         thrust = Math.min(1, (remaining * 3) / limit) * Math.max(0, Math.cos(angle));
-        lift = Math.asin(MathUtils.clamp(rise, -1, 1)) / 1.12;
+        if (!this.world) lift = Math.asin(MathUtils.clamp(rise, -1, 1)) / 1.12;
       }
     }
 
@@ -415,7 +490,10 @@ export class Expedition {
       const angle = (-this.speed * dt) / radius;
       this.up.applyAxisAngle(this.right, angle).normalize();
       this.forward.crossVectors(this.up, this.right).normalize();
-      this.avoidLandmarks(this.world, dt);
+      if (this.world === earth) {
+        this.position.copy(earth.center).addScaledVector(this.up, earth.radius + this.altitude);
+        this.pitch = MathUtils.damp(this.pitch, lift * 0.35, 5, dt);
+      } else this.avoidLandmarks(this.world, dt);
       return;
     }
 

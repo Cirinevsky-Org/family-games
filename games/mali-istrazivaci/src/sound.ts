@@ -1,5 +1,5 @@
 import { setupPlay } from "#shared/ui/play";
-import { cruise, drive, type Item } from "./expedition";
+import { type Item } from "./expedition";
 import orbit from "../assets/orbit.mp3";
 
 type Line = Item | "start" | "near" | "land" | "done";
@@ -141,9 +141,9 @@ export function sound() {
     enabled = !enabled;
     update();
   });
-  function motor(speed: number, ground: boolean) {
+  function motor(throttle: number, ground: boolean) {
     if (!engine || !gain || !context || paused || !enabled) return;
-    const power = Math.abs(speed) / (ground ? drive : cruise);
+    const power = Math.abs(throttle);
     if (driving === ground && Math.abs(lastPower - power) < 0.002) return;
     driving = ground;
     lastPower = power;
