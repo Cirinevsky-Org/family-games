@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>"
+    />
+    <title>Misterij nestale torte</title>
+  </head>
+  <body>
+    <div id="game">
+      <header>
+        <a id="home" href="../../" aria-label="Izbornik igara"></a>
+        <button id="book" aria-label="Bilježnica i stanka" hidden></button>
+        <button id="help" aria-label="Ponovi upute" hidden></button>
+        <button data-sound></button>
+        <button data-fullscreen></button>
+      </header>
+      <div id="heading" aria-live="polite"></div>
+      <main></main>
+      <div id="status" role="status"></div>
+    </div>
+    <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden></section>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
