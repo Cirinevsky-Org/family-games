@@ -1,8 +1,20 @@
 import { setupPlay } from "#shared/ui/play";
 import { type Item } from "./expedition";
+import type { explanations } from "./prompts";
 import orbit from "../assets/orbit.mp3";
 
-type Line = Item | "start" | "near" | "land" | "done";
+type Line =
+  | Item
+  | `play-${Exclude<Item, "dawn">}`
+  | keyof typeof explanations
+  | "start"
+  | "near"
+  | "land"
+  | "done"
+  | "puzzle"
+  | "bravo"
+  | "super"
+  | "great";
 const clips = import.meta.glob<string>("../assets/*.mp3", { eager: true, query: "?url", import: "default" });
 const musicLevel = 0.65;
 const underVoice = 0.24;
@@ -153,10 +165,7 @@ export function sound() {
   }
   return {
     narrate,
-    speaking: (item: Item) => enabled && pending?.line === item,
-    dismiss(item: Item) {
-      if (pending?.line === item) stopVoice();
-    },
+    dismiss: stopVoice,
     cue,
     motor,
     launch: () => playTone(87, 410, 0.65, 0, "triangle"),

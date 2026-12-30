@@ -49,7 +49,26 @@
       </div>
       <button id="action" class="primary" hidden></button>
       <button id="takeoff" aria-label="Poleti" hidden></button>
-      <button id="fact" hidden aria-live="polite"></button>
+      <div id="discovery" hidden>
+        <div class="story">
+          <div class="frame">
+            <svg id="scene" viewBox="0 0 360 216" aria-hidden="true"></svg>
+            <div id="targets" hidden></div>
+            <div id="parts" hidden></div>
+          </div>
+          <div class="story-text">
+            <h2></h2>
+            <p id="fact" aria-live="polite"></p>
+            <div id="actions" hidden></div>
+            <svg class="example" viewBox="0 0 360 216" aria-hidden="true"></svg>
+            <div class="story-actions">
+              <button id="replay" aria-label="Ponovi priču"></button>
+              <button id="activity">Igraj</button>
+              <button id="continue" class="primary">Dalje</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <p id="hint"></p>
     </section>
     <section id="menu" hidden>
@@ -58,7 +77,21 @@
       <div id="choices"></div>
       <div class="options">
         <button id="leave">Poleti</button>
+        <button id="open-album" hidden>Album</button>
         <button id="restart">Ispočetka</button>
+      </div>
+      <div id="album" class="story" hidden>
+        <div class="frame"><svg id="photo" viewBox="0 0 360 216" aria-hidden="true"></svg></div>
+        <div class="story-text">
+          <strong></strong>
+          <h2></h2>
+          <p aria-live="polite"></p>
+          <div class="story-actions">
+            <button aria-label="Prethodna slika"></button>
+            <button class="primary">Zatvori</button>
+            <button aria-label="Sljedeća slika"></button>
+          </div>
+        </div>
       </div>
     </section>
     <div id="fade"></div>

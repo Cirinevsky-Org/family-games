@@ -3,21 +3,38 @@ import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { aimAxis, controlMode, remoteFlightAxis, TouchSteering, WheelLift } from "./src/controls.ts";
 import { Expedition, earth, geography, worlds, sites, drive, radius, total } from "./src/expedition.ts";
+import { PicturePuzzle } from "./src/puzzle.ts";
+import { explanations } from "./src/prompts.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
   for (let i = 0; i < seconds * fps; i++) trip.move(1 / fps, thrust, turn, lift);
 }
 
-test("the 42 original discoveries keep their offline recordings", () => {
-  let recorded = 0;
-  for (const world of worlds) {
-    for (const { item } of world.stops) {
-      if (geography.some((place) => place.item === item)) continue;
-      recorded++;
-      assert.ok(statSync(new URL(`./assets/${item}.mp3`, import.meta.url)).size > 1000, item);
-    }
+test("every discovery, activity and explanation has an offline recording", () => {
+  const items = worlds.flatMap((world) => world.stops.map((stop) => stop.item));
+  const prompts = items.map((item) => (item === "dawn" ? "puzzle" : "play-" + item));
+  for (const line of [...items, ...prompts, ...Object.keys(explanations), "bravo", "super", "great"]) {
+    assert.ok(statSync(new URL(`./assets/${line}.mp3`, import.meta.url)).size > 1000, line);
   }
-  assert.equal(recorded, 42);
+});
+
+test("any first swap locks one piece and leaves the other two ready to finish", () => {
+  for (let first = 0; first < 3; first++) {
+    const puzzle = new PicturePuzzle();
+    assert.ok(puzzle.pieces.every((piece, i) => piece !== i));
+    puzzle.choose(first);
+    puzzle.choose(first);
+    assert.equal(puzzle.selected, undefined);
+    puzzle.choose(first);
+    puzzle.choose((first + 1) % 3);
+    const fixed = puzzle.pieces.findIndex((piece, i) => piece === i);
+    assert.ok(fixed >= 0);
+    assert.equal(puzzle.solved, false);
+    puzzle.choose((fixed + 1) % 3);
+    puzzle.choose(fixed);
+    puzzle.choose((fixed + 2) % 3);
+    assert.equal(puzzle.solved, true);
+  }
 });
 
 test("webOS takes precedence over touch and pointer jitter leaves the rocket level", () => {

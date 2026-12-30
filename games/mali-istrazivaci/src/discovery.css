@@ -1,0 +1,303 @@
+.discovering > :not(#discovery) {
+  display: none;
+}
+
+#discovery {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: #070d30aa;
+  padding: calc(var(--edge) * 2 + var(--control)) max(2vw, env(safe-area-inset-right)) max(3vh, env(safe-area-inset-bottom))
+    max(2vw, env(safe-area-inset-left));
+}
+.story {
+  width: min(100%, 181vh, 1320px);
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 3vmin;
+  padding: 2.8vmin;
+  border-radius: 5vmin;
+  background: linear-gradient(140deg, #293e80, #101c4b 78%);
+  border: 2px solid #91aff499;
+  box-shadow: 0 1vmin 3vmin #03072177;
+}
+.frame {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  min-width: 0;
+  border-radius: 3vmin;
+  overflow: hidden;
+  background: #071236;
+  box-shadow: 0 0 0 2px #87b6f250;
+}
+#scene,
+#photo,
+#parts button svg:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#scene {
+  position: absolute;
+}
+.story-text {
+  display: grid;
+  justify-items: center;
+  gap: clamp(9px, 2.6vmin, 26px);
+  text-align: center;
+}
+.story-text h2 {
+  display: flex;
+  gap: 0.28em;
+  align-items: center;
+  font-size: clamp(24px, 5.3vmin, 56px);
+  color: var(--gold);
+}
+.story-text h2 svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+#fact,
+#album p {
+  line-height: 1.32;
+  margin: 0;
+  max-width: 30em;
+  font-size: clamp(15px, 3.2vmin, 30px);
+}
+.story-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.8vmin, 22px);
+}
+.story-actions button {
+  min-height: var(--control);
+  padding: 0 0.78em;
+  font-size: clamp(15px, 2.9vmin, 28px);
+}
+#replay {
+  width: var(--control);
+  padding: 0;
+}
+#continue {
+  font-size: clamp(18px, 3.3vmin, 36px);
+  gap: 0.25em;
+}
+#continue svg {
+  width: 1em;
+}
+#activity:not(.primary) {
+  background: #186c85;
+  border-color: #77f4e3;
+}
+#activity::before {
+  content: "▶";
+  font-size: 0.75em;
+}
+#targets {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+#targets button {
+  position: absolute;
+  translate: -50% -50%;
+  width: clamp(36px, 12cqw, 74px);
+  aspect-ratio: 1;
+  border: 2px solid #fff095;
+  background: #061b51b8;
+  font-size: clamp(18px, 6cqw, 36px);
+  box-shadow: 0 0 0 2px #17245399;
+}
+#actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(6px, 1.3vmin, 18px);
+  width: 100%;
+}
+#actions button {
+  position: relative;
+  overflow: hidden;
+  padding: 0.4em 0.65em;
+  min-width: var(--control);
+  min-height: var(--control);
+  font-size: clamp(14px, 2.9vmin, 28px);
+  background: #166987;
+  border: 2px solid #74f1ff;
+}
+#actions .hold {
+  min-width: 8em;
+  padding-bottom: 0.65em;
+}
+.hold::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 7px;
+  background: var(--gold);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.charging::after {
+  animation: charge 1.5s linear forwards;
+}
+@keyframes charge {
+  to {
+    transform: scaleX(1);
+  }
+}
+.story button.hint {
+  animation: suggest 1.6s 5s infinite;
+}
+@keyframes suggest {
+  50% {
+    box-shadow:
+      0 0 0 5px var(--gold),
+      0 0 18px #ffae11;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story button.hint {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+}
+#menu.reading > :not(#album) {
+  display: none;
+}
+#open-album {
+  padding: 0.48em 0.8em;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#album {
+  max-width: 94vw;
+}
+#menu #album h2 {
+  display: flex;
+  font-size: clamp(21px, 4.8vmin, 52px);
+}
+#album strong {
+  color: #a7eaff;
+}
+#album p {
+  font-size: clamp(14px, 2.8vmin, 24px);
+}
+#album .story-actions button {
+  min-width: var(--control);
+}
+#parts {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: #081435;
+}
+#parts button {
+  position: relative;
+  width: calc(100% / 3);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#parts button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #0d1846;
+  border-radius: 1vmin;
+}
+#parts button[aria-pressed="true"]::after {
+  border: 5px solid var(--gold);
+  background: #ffce3322;
+}
+#parts button:focus-visible {
+  outline: 3px dashed white;
+  outline-offset: -9px;
+}
+#parts button:disabled {
+  cursor: default;
+  filter: none;
+}
+#parts button svg:nth-child(2) {
+  position: absolute;
+  top: 7%;
+  right: 9%;
+  border-radius: 50%;
+  background: #20834b;
+  padding: 3px;
+  width: 1.7em;
+  height: 1.7em;
+}
+.story .example {
+  display: none;
+  width: min(22vmin, 160px);
+  height: auto;
+  border-radius: 1.5vmin;
+}
+.story .example:not(:empty) {
+  display: block;
+}
+@media (max-aspect-ratio: 1/1) {
+  #discovery {
+    padding-top: calc(var(--edge) * 2 + var(--control) + 46px);
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 519px) {
+  .story {
+    grid-template-columns: 1fr;
+    width: min(100%, 76vh, 640px);
+    padding-bottom: 5vmin;
+  }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 830px) {
+  .story-text {
+    gap: 9px;
+  }
+  .story .example {
+    width: min(22vmin, 100px);
+  }
+  #fact {
+    font-size: clamp(14px, 2.6vh, 20px);
+  }
+}
+@media (max-height: 410px) and (orientation: landscape) {
+  .story {
+    width: min(100%, 178vh);
+    grid-template-columns: 1.14fr 1fr;
+  }
+  .story .example {
+    width: 17vmin;
+  }
+  #fact {
+    font-size: 14px;
+  }
+}
+@media (max-width: 640px) {
+  #menu .options {
+    font-size: clamp(12px, 3.8vw, 16px);
+    gap: 0.45em;
+  }
+  #menu .options button {
+    padding: 0.5em 0.65em;
+    min-height: 41px;
+  }
+  #actions button {
+    padding-inline: 0.4em;
+  }
+  .story-actions button {
+    padding: 0 0.52em;
+    font-size: 14px;
+  }
+  #continue {
+    font-size: 16px;
+  }
+}

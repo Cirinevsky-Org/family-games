@@ -2,7 +2,8 @@ import { createKeyboard } from "#shared/input/keyboard";
 import { icon } from "#shared/ui/icons";
 import { atlasPin, globe, illustration, rocket, star, tick } from "./art";
 import { aimAxis, controlMode, remoteFlightAxis, TouchSteering, WheelLift } from "./controls";
-import { destinations, earth, geography, markerCount, Expedition, total, worlds, type Stop } from "./expedition";
+import { discovery } from "./discovery";
+import { destinations, earth, geography, markerCount, Expedition, total, worlds } from "./expedition";
 import { gestureGuide } from "./gesture";
 import { sound } from "./sound";
 import { createView } from "./view";
@@ -14,8 +15,7 @@ const intro = element("intro"),
   play = element("play"),
   menu = element("menu");
 const progress = element("progress"),
-  hint = element("hint"),
-  fact = element("fact");
+  hint = element("hint");
 const stick = element("stick"),
   knob = stick.querySelector("span")!,
   lift = element("lift");
@@ -35,14 +35,13 @@ let steer = 0,
   thrust = 0,
   rise = 0;
 let messageTime = 0;
-let current: Stop | undefined;
 let celebrated = false;
 let transition = 0;
 let stickPointer: number | undefined;
 let remotePointer: number | undefined;
 
 function playing() {
-  return !play.hidden && !transition;
+  return !play.hidden && !transition && !story.open;
 }
 
 window.addEventListener("keydown", (event) => {
@@ -50,8 +49,16 @@ window.addEventListener("keydown", (event) => {
   const enter = keyboard.wasPressed("Enter");
   const ok = keyboard.wasPressed("Space") || enter;
   const launch = keyboard.wasPressed("KeyR");
-  if (pauseKey && !menu.hidden) resume();
-  else if (playing()) {
+  if (pauseKey && story.album.open) story.album.hide();
+  else if (pauseKey && !menu.hidden) resume();
+  else if (story.open && menu.hidden) {
+    if (pauseKey) pause();
+    else if (ok && story.charge()) event.preventDefault();
+    else if (launch) {
+      finishStory();
+      depart();
+    }
+  } else if (playing()) {
     if (pauseKey || ok || launch || ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].some(keyboard.isDown)) event.preventDefault();
     if (pauseKey) pause();
     else if (ok) {
@@ -62,6 +69,19 @@ window.addEventListener("keydown", (event) => {
 });
 
 const audio = sound();
+const story = discovery(play, audio, finishStory);
+window.addEventListener("keyup", () => {
+  if (!keyboard.isDown("Enter") && !keyboard.isDown("Space")) story.release();
+});
+function finishStory() {
+  if (!story.open) return;
+  story.close();
+  if (trip.found.size === total && !celebrated) {
+    celebrated = true;
+    audio.narrate("done");
+    showHint("Bravo! Sve smo otkrili!", 4);
+  }
+}
 document.querySelector("header a")!.innerHTML = icon("home");
 element("pause").innerHTML = icon("pause");
 element("start").insertAdjacentHTML("afterbegin", icon("play"));
@@ -202,9 +222,6 @@ function updateLabels() {
 }
 
 function showHint(message: string, duration = 6) {
-  fact.hidden = true;
-  if (current) audio.dismiss(current.item);
-  current = undefined;
   hint.textContent = message;
   hint.hidden = !message;
   messageTime = duration;
@@ -216,6 +233,7 @@ function resume() {
   element("pause").hidden = progress.hidden = false;
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   audio.pause(false);
+  story.pause(false);
 }
 
 function start() {
@@ -236,6 +254,7 @@ function pause() {
   if (play.hidden) return;
   resetPad();
   audio.pause(true);
+  story.pause(true);
   play.hidden = element("pause").hidden = progress.hidden = true;
   menu.hidden = false;
   element("leave").hidden = !trip.world;
@@ -254,6 +273,7 @@ function pause() {
     const art = place ? atlasPin(place.latitude, place.longitude) : "item" in choice ? illustration(choice.item) : globe(choice);
     button.innerHTML = art + "<span>" + choice.name + "</span>" + (complete ? tick : "");
     button.onclick = () => {
+      finishStory();
       resume();
       select(i);
     };
@@ -294,15 +314,6 @@ function depart() {
   } else switchScene();
 }
 
-function explain(stop: Stop) {
-  current = stop;
-  messageTime = 8;
-  fact.hidden = false;
-  hint.hidden = true;
-  fact.innerHTML = illustration(stop.item) + "<span>" + stop.fact + "</span>" + icon("sound");
-  audio.narrate(stop.item, stop.fact);
-}
-
 function enterEarth() {
   trip.land();
   wheel.reset();
@@ -325,7 +336,10 @@ function activate() {
   const stop = trip.discover();
   if (!stop) return;
   if (count !== trip.found.size) audio.cue(trip.world.stops.every((s) => trip.found.has(s.item)) ? "win" : "good");
-  explain(stop);
+  resetPad();
+  showHint("");
+  audio.motor(0, false);
+  story.show(stop);
   updateLabels();
 }
 
@@ -338,7 +352,7 @@ function proximity(index: number) {
     action.innerHTML = illustration(stop.item) + stop.name;
     action.setAttribute("aria-label", stop.name);
     hint.hidden = true;
-    if (!trip.found.has(stop.item)) activate();
+    if (!trip.found.has(stop.item) || trip.target === index) activate();
     return;
   }
   const body = worlds[index]!;
@@ -357,14 +371,12 @@ progress.onclick = pause;
 element("resume").onclick = resume;
 element("restart").onclick = () => location.reload();
 element("leave").onclick = () => {
+  finishStory();
   resume();
   depart();
 };
 takeoff.onclick = depart;
 action.onclick = activate;
-fact.onclick = () => {
-  if (current) explain(current);
-};
 window.addEventListener("blur", resetPad);
 function background() {
   if (play.hidden) return;
@@ -411,15 +423,7 @@ function drawMarkers() {
     if (onEarth && Math.abs(x - w / 2) < Math.min(w, h) * 0.16 + 72 && Math.abs(y - h * 0.62) < h * 0.2) {
       y = h * 0.35;
     }
-    const edge =
-      cue.occluded ||
-      cue.edge ||
-      x < margin ||
-      x > w - margin ||
-      y < top ||
-      y > bottom ||
-      (!fact.hidden && y < top + 100) ||
-      overlaps(x, y);
+    const edge = cue.occluded || cue.edge || x < margin || x > w - margin || y < top || y > bottom || overlaps(x, y);
     if (edge) {
       if (trip.flying && trip.target !== i) {
         button.hidden = true;
@@ -427,7 +431,7 @@ function drawMarkers() {
       }
       const inset = onEarth ? 71 : 49;
       x = x < w / 2 ? inset : w - inset;
-      y = top + (w <= h && !fact.hidden ? 120 : 0);
+      y = top;
       while (overlaps(x, y) && y <= bottom) y += Math.max(48, h * 0.06);
       if (y > bottom) {
         button.hidden = true;
@@ -451,7 +455,7 @@ view.stage.onResize(() => {
 });
 view.stage.start(
   (dt) => {
-    if (!menu.hidden || document.hidden) return;
+    if (!menu.hidden || document.hidden || story.open) return;
     if (transition) {
       const was = transition;
       transition = Math.max(0, transition - dt * 1.35);
@@ -493,21 +497,14 @@ view.stage.start(
       const index = trip.near;
       const active = trip.target !== undefined && trip.target !== index ? -1 : index;
       if (near !== active) proximity(active);
-      if (messageTime > 0 && (messageTime -= dt) <= 0) {
-        if (current && audio.speaking(current.item)) messageTime = 0.5;
-        else if (current && trip.found.size === total && !celebrated) {
-          celebrated = true;
-          audio.narrate("done");
-          showHint("Bravo! Sve smo otkrili!", 4);
-        } else showHint("");
-      }
+      if (messageTime > 0 && (messageTime -= dt) <= 0) showHint("");
     }
     view.frame(dt, transition);
     if (!play.hidden) drawMarkers();
   },
   () => {
-    if ((menu.hidden || resized) && !document.hidden) {
-      if (resized && !menu.hidden) view.frame(0);
+    if (((menu.hidden && !story.open) || resized) && !document.hidden) {
+      if (resized && (!menu.hidden || story.open)) view.frame(0);
       view.stage.renderer.render(view.stage.scene, view.stage.camera);
       resized = false;
     }
