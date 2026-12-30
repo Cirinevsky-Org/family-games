@@ -2,11 +2,15 @@ import { icon } from "#shared/ui/icons";
 import { star } from "./art";
 import { worlds, total, type Item } from "./expedition";
 import { games } from "./games";
+import { craterPhoto, type Mark } from "./craterArt";
+import { symbol } from "./sceneArt";
+import { moon } from "./surfaceScenes";
 
 export type Move = [index: number, strength: number];
 interface Memory {
   item: Item;
   moves?: Move[];
+  marks?: Mark[];
 }
 
 const key = "family-games.mali-istrazivaci.album.v1";
@@ -24,7 +28,18 @@ function readAlbum(): Memory[] {
 }
 
 // Replaying a short list of choices preserves a child's own drawing without saving images or markup.
-function picture({ item, moves }: Memory) {
+function picture({ item, moves, marks }: Memory) {
+  if (item === "crater") {
+    if (Array.isArray(marks)) return craterPhoto(marks);
+    // Albums from the two-stone activity stored the first size and two site indices.
+    if (!Array.isArray(moves) || moves.length !== 3 || !moves.every((move) => Array.isArray(move) && Number.isInteger(move[0]))) return;
+    const [large, first, second] = moves.map((move) => move[0]);
+    const sites = [64, 180, 296];
+    const a = sites[first!],
+      b = sites.filter((x) => x !== a)[second!];
+    if (a && b) return moon() + symbol("crater", a, 156, large ? 108 : 58) + symbol("crater", b, 156, large ? 58 : 108);
+    return;
+  }
   if (item === "dawn" || !Array.isArray(moves) || moves.length > limit) return;
   const game = games[item]();
   let round = game.round();
@@ -54,13 +69,13 @@ export function album(illustrate: (item: Item) => string, stillTime: (item: Item
     openButton.hidden = !entries.length;
     openButton.textContent = "Album · " + entries.length;
   }
-  function record(item: Item, moves?: Move[]) {
+  function record(item: Item, moves?: Move[], marks?: Mark[]) {
     const old = entries.findIndex((entry) => entry.item === item);
     if (old >= 0) {
-      if (!moves) return;
+      if (!moves && !marks) return;
       entries.splice(old, 1);
     }
-    entries.push({ item, moves: moves && moves.length <= limit ? moves : undefined });
+    entries.push({ item, moves: moves && moves.length <= limit ? moves : undefined, marks });
     refresh();
     try {
       localStorage.setItem(key, JSON.stringify(entries));
@@ -72,12 +87,12 @@ export function album(illustrate: (item: Item) => string, stillTime: (item: Item
     page = (page + delta + entries.length) % entries.length;
     const entry = entries[page]!;
     const stop = stops.find((stop) => stop.item === entry.item)!;
-    title.innerHTML = (entry.moves ? star : "") + stop.name;
+    title.innerHTML = (entry.moves || entry.marks ? star : "") + stop.name;
     fact.textContent = stop.fact;
     counter.textContent = stop.world + " · " + (page + 1) + " / " + entries.length;
     const result = picture(entry);
     const art = result ?? illustrate(stop.item);
-    image.innerHTML = art.replaceAll('id="', 'id="album-').replaceAll("url(#", "url(#album-");
+    image.innerHTML = art.replaceAll('id="', 'id="album-').replaceAll("url(#", "url(#album-").replaceAll('href="#', 'href="#album-');
     image.pauseAnimations();
     image.setCurrentTime(result ? 3.6 : stillTime(entry.item));
   }

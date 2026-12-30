@@ -1,7 +1,7 @@
 import type { Item } from "./expedition";
 
 export const instructions = {
-  crater: "Odaberi kamen i mjesto udara. Usporedi dva kratera!",
+  crater: "Pogledaj! Veliko kamenje napravilo je velike kratere, a malo kamenje male. Pokušaj još!",
   foot: "Prošetaj Mjesecom i preskoči stijenu!",
   earth: "Namjesti kadar i fotografiraj Zemlju!",
   mare: "Ubrzaj vrijeme i gledaj kako se lava hladi!",

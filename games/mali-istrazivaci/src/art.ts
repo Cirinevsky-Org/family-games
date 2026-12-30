@@ -48,9 +48,11 @@ const features = {
 };
 
 export function globe(world: World) {
-  const id = world.name;
-  return picture(
-    `
+  return picture(globeArt(world, world.name), 200);
+}
+
+export function globeArt(world: World, id: string) {
+  return `
     <defs>
       <clipPath id="disc${id}"><circle cx="100" cy="100" r="92"/></clipPath>
       <radialGradient id="light${id}" cx="34%" cy="28%" r="74%">
@@ -59,14 +61,12 @@ export function globe(world: World) {
     </defs>
     <circle cx="100" cy="100" r="95" fill="url(#light${id})" stroke="${world.highlight}" stroke-width="4"/>
     <g clip-path="url(#disc${id})">
-      ${features[id]}
+      ${features[world.name]}
       <path fill="#321261" opacity=".27" d="M15 135Q159 219 169 28l47 100-85 100-91-27z"/>
       <path fill="none" stroke="white" opacity=".74" stroke-width="7" stroke-linecap="round" d="M31 64q14-26 40-35m15-4 7-1"/>
     </g>
     ${face}
-    ${id === "Saturn" ? '<path d="M21 89C-48 150 171 105 183 49" stroke="#ffe8af" stroke-width="12" fill="none" transform="translate(0 43)"/>' : ""}`,
-    200,
-  );
+    ${world.name === "Saturn" ? '<path d="M21 89C-48 150 171 105 183 49" stroke="#ffe8af" stroke-width="12" fill="none" transform="translate(0 43)"/>' : ""}`;
 }
 
 export const rocket = picture(

@@ -1,6 +1,7 @@
 import { icon } from "#shared/ui/icons";
 import type { Activity } from "./activity";
 import { album, type Move } from "./album";
+import { craterGame } from "./crater";
 import { games } from "./games";
 import { interaction } from "./interaction";
 import { explanations, instructions } from "./prompts";
@@ -61,6 +62,7 @@ export function discovery(play: HTMLElement, audio: ReturnType<typeof sound>, on
     (item) => stillTimes[item] ?? 3.2,
   );
   const controls = interaction(panel, chooseAction);
+  const craters = craterGame(panel, audio, onContinue, (marks) => book.record("crater", undefined, marks));
   const replay = panel.querySelector<HTMLButtonElement>("#replay")!;
   const next = panel.querySelector<HTMLButtonElement>("#continue")!;
   let current: Stop | undefined;
@@ -114,6 +116,7 @@ export function discovery(play: HTMLElement, audio: ReturnType<typeof sound>, on
 
   function close() {
     if (!current) return;
+    if (craters.open) craters.close();
     audio.dismiss();
     controls.clear();
     game = undefined;
@@ -186,6 +189,12 @@ export function discovery(play: HTMLElement, audio: ReturnType<typeof sound>, on
     audio.cue("tap");
     next.classList.remove("primary");
     playButton.hidden = true;
+    if (current.item === "crater") {
+      audio.dismiss();
+      scene.replaceChildren();
+      craters.start();
+      return;
+    }
     if (current.item !== "dawn") {
       title.textContent = current.name;
       game = games[current.item]();
@@ -221,6 +230,8 @@ export function discovery(play: HTMLElement, audio: ReturnType<typeof sound>, on
     show,
     close,
     album: book,
+    steer: (dx: number, dy: number) => craters.open && craters.steer(dx, dy),
+    frame: craters.frame,
     charge: controls.charge,
     release: controls.release,
     get open() {
@@ -228,6 +239,7 @@ export function discovery(play: HTMLElement, audio: ReturnType<typeof sound>, on
     },
     pause(value: boolean) {
       paused = value;
+      if (craters.open) return craters.pause(value);
       controls.cancel();
       setMotion();
       if (!paused && current) {

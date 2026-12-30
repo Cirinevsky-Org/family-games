@@ -1,0 +1,81 @@
+#moon-play,
+#moon-field {
+  position: absolute;
+  inset: 0;
+}
+#moon-play:not([hidden]) + .story {
+  display: none;
+}
+#moon-field {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: #101a44;
+  border: 0;
+  border-radius: 0;
+  cursor: crosshair;
+  outline: none;
+  filter: none;
+  overflow: hidden;
+}
+#moon-field > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#moon-field:not(:focus-visible) .aim {
+  display: none;
+}
+#moon-help {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  transform: translate(-50%, -50%);
+  color: #182656;
+  background: #ffffffbf;
+  padding: 0.55em 1em;
+  border-radius: 3em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#moon-field:focus-visible #moon-help {
+  top: 42%;
+}
+#moon-help .glove {
+  position: absolute;
+  width: var(--control);
+  height: var(--control);
+  top: 115%;
+  left: 46%;
+  transform-origin: 30% 10%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #moon-help .glove {
+    animation: tap-moon 1.4s infinite;
+  }
+  @keyframes tap-moon {
+    45%,
+    65% {
+      transform: translateY(-8%) scale(0.78);
+    }
+  }
+}
+#moon-clear,
+#moon-leave {
+  position: absolute;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  min-height: var(--control);
+  padding: 0 1em;
+  background: #162959;
+}
+#moon-clear {
+  left: max(var(--edge), env(safe-area-inset-left));
+}
+#moon-leave {
+  right: max(var(--edge), env(safe-area-inset-right));
+}
+#moon-play > button:focus-visible:not(#moon-field) {
+  outline-color: #ffdf53;
+}

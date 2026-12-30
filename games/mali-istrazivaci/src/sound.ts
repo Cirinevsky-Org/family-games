@@ -1,4 +1,5 @@
 import { setupPlay } from "#shared/ui/play";
+import { playTone as tone } from "#shared/audio/tone";
 import { type Item } from "./expedition";
 import type { explanations } from "./prompts";
 import orbit from "../assets/orbit.mp3";
@@ -33,6 +34,7 @@ export function sound() {
   let queued: Line | undefined;
   let context: AudioContext | undefined;
   let engine: OscillatorNode | undefined;
+  let noise: AudioBuffer | undefined;
   let gain: GainNode | undefined;
   let lastPower = -1;
   let driving = false;
@@ -45,7 +47,7 @@ export function sound() {
       gain.gain.value = 0;
       engine.type = "triangle";
       engine.connect(gain).connect(context.destination);
-      const noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+      noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       const wind = context.createBufferSource();
@@ -163,7 +165,27 @@ export function sound() {
     engine.frequency.setTargetAtTime(ground ? 58 + power * 29 : 75 + power * 78, now, 0.07);
     gain.gain.setTargetAtTime(power * (ground ? 0.048 : 0.065), now, 0.05);
   }
+  function impact(size: number) {
+    if (!enabled || paused || !context || !noise) return;
+    const now = context.currentTime;
+    const duration = 0.19 + size * 0.13;
+    tone(context, 195 - size * 31, 65 - size * 17, duration, 0, 0.12 + size * 0.035, "sine");
+    const dust = context.createBufferSource();
+    dust.buffer = noise;
+    const filter = context.createBiquadFilter();
+    filter.frequency.setValueAtTime(3400, now);
+    filter.frequency.exponentialRampToValueAtTime(270, now + duration);
+    const volume = context.createGain();
+    volume.gain.setValueAtTime(0.085 + size * 0.022, now);
+    volume.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    dust.connect(filter).connect(volume).connect(context.destination);
+    dust.start(now, 0, duration);
+  }
   return {
+    impact,
+    flyby() {
+      if (context && enabled && !paused) tone(context, 940, 140, 0.43, 0, 0.046, "triangle");
+    },
     narrate,
     dismiss: stopVoice,
     cue,

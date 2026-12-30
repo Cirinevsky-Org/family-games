@@ -27,39 +27,6 @@ function impact(x: number, y: number, size: number) {
   );
 }
 
-const crater: Game = () => {
-  const sites = [64, 180, 296];
-  const small = 58,
-    large = 108;
-  let firstSize = 0;
-  let firstX = 0;
-  let secondX = 0;
-  return {
-    round() {
-      const targets = sites.filter((x) => x !== firstX);
-      const size = firstX ? (firstSize === small ? large : small) : firstSize;
-      let art = moon();
-      if (!firstSize) {
-        art += symbol("stones", 102, 65, 41) + symbol("stones", 255, 65, 77);
-        return { art, prompt: "Odaberi kamen za prvi krater.", choices: buttons("Mali", "Veliki") };
-      }
-      if (firstX) art += secondX ? symbol("crater", firstX, 156, firstSize) : impact(firstX, 156, firstSize);
-      if (secondX) return { art: art + impact(secondX, 156, size), prompt: "Veći kamen ostavio je veći krater!", choices: [], done: true };
-      const choices = targets.map((x, i) => ({ x, y: 156, label: "Mjesto " + (i + 1), icon: "◎" }));
-      return {
-        art: art + symbol("stones", 180, 60, size * 0.67),
-        prompt: firstX ? "A gdje će pasti drugi kamen?" : "Kamo će kamen pasti?",
-        choices,
-      };
-    },
-    choose(i) {
-      if (!firstSize) firstSize = i ? large : small;
-      else if (!firstX) firstX = sites[i]!;
-      else secondX = sites.filter((x) => x !== firstX)[i]!;
-    },
-  };
-};
-
 function astronaut() {
   return (
     path("M-9 -24V-6H-15M8 -24V-6H15M-13 -34L-25 -25M14 -35L25 -45", "none", "#f4fcff", 10) +
@@ -640,9 +607,8 @@ const fragments: Game = () => {
   };
 };
 
-type RockySite = Exclude<keyof typeof surfaceScenes, "dawn" | "stones" | "mountain" | "ice" | "canyon" | "dunes">;
+type RockySite = Exclude<keyof typeof surfaceScenes, "crater" | "dawn" | "stones" | "mountain" | "ice" | "canyon" | "dunes">;
 export const rockGames = {
-  crater,
   foot,
   earth,
   mare,

@@ -49,10 +49,13 @@ window.addEventListener("keydown", (event) => {
   const enter = keyboard.wasPressed("Enter");
   const ok = keyboard.wasPressed("Space") || enter;
   const launch = keyboard.wasPressed("KeyR");
+  const dx = Number(keyboard.wasPressed("ArrowRight")) - Number(keyboard.wasPressed("ArrowLeft"));
+  const dy = Number(keyboard.wasPressed("ArrowDown")) - Number(keyboard.wasPressed("ArrowUp"));
   if (pauseKey && story.album.open) story.album.hide();
   else if (pauseKey && !menu.hidden) resume();
   else if (story.open && menu.hidden) {
     if (pauseKey) pause();
+    else if ((dx || dy) && story.steer(dx, dy)) event.preventDefault();
     else if (ok && story.charge()) event.preventDefault();
     else if (launch) {
       finishStory();
@@ -455,7 +458,8 @@ view.stage.onResize(() => {
 });
 view.stage.start(
   (dt) => {
-    if (!menu.hidden || document.hidden || story.open) return;
+    if (!menu.hidden || document.hidden) return;
+    if (story.open) return story.frame(dt);
     if (transition) {
       const was = transition;
       transition = Math.max(0, transition - dt * 1.35);

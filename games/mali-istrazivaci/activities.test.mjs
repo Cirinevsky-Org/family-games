@@ -14,10 +14,10 @@ const server = await createServer({
 after(() => server.close());
 const { games } = await server.ssrLoadModule("/games/mali-istrazivaci/src/games.ts");
 
-test("each activity can finish with the suggested actions after any first choice", () => {
+test("each guided activity can finish with the suggested actions after any first choice", () => {
   for (const { stops } of worlds) {
     for (const { item } of stops) {
-      if (item === "dawn") continue;
+      if (item === "dawn" || item === "crater") continue;
       assert.ok(instructions[item], item);
       const initial = games[item]().round();
       assert.ok(!initial.done && initial.choices.length, item);
@@ -39,6 +39,40 @@ test("each activity can finish with the suggested actions after any first choice
       }
     }
   }
+});
+
+test("the Moon varies rock sizes and explains the comparison once, even after clearing", async () => {
+  const { MoonSurface } = await server.ssrLoadModule("/games/mali-istrazivaci/src/crater.ts");
+  const surface = new MoonSurface();
+  assert.ok(instructions.crater);
+  assert.equal(surface.land([0.1, 0.3, 2]), false);
+  assert.equal(surface.land([0.1, 0.3, 1]), false);
+  assert.equal(surface.land([0.7, 0.8, 0]), true);
+  surface.clear();
+  assert.equal(surface.land([0.1, 0.2, 0]), false);
+  const sizes = Array.from({ length: 300 }, () => surface.nextSize());
+  for (const [i, size] of sizes.entries()) {
+    assert.notEqual(size, sizes[i - 1]);
+    if (i % 3 === 0) assert.deepEqual(sizes.slice(i, i + 3).sort(), [0, 1, 2]);
+    assert.equal(surface.land([0.5, 0.5, size]), false);
+  }
+  assert.deepEqual(surface.marks[0], [0.1, 0.2, 0]);
+  assert.ok(surface.marks.length <= 4);
+  const second = new MoonSurface();
+  for (let i = 0; i < 100; i++) second.land([(i % 10) / 10, Math.floor(i / 10) / 10, 0]);
+  assert.equal(second.marks.length, 100);
+  assert.equal(second.land([0, 0, 2]), true);
+});
+
+test("the crater album keeps the player's positions and rejects malformed marks", async () => {
+  const { craterPhoto } = await server.ssrLoadModule("/games/mali-istrazivaci/src/craterArt.ts");
+  assert.equal(craterPhoto([null, [0, 0, -1], [1, NaN, 0], [1, 1, "<script>"]]), undefined);
+  const photo = craterPhoto([
+    [0.5, 0.5, 2],
+    [0.2, 0.4, 0],
+  ]);
+  assert.equal(photo.match(/href="#bowl"/g).length, 2);
+  assert.doesNotMatch(photo, /NaN|undefined|Infinity/);
 });
 
 test("Olympus grows with each lava flow before the balloon passes Everest", () => {
