@@ -1,7 +1,7 @@
 import { createKeyboard } from "#shared/input/keyboard";
 import { icon } from "#shared/ui/icons";
 import { atlasPin, globe, illustration, rocket, star, tick } from "./art";
-import { aimAxis, controlMode, TouchSteering, WheelLift } from "./controls";
+import { aimAxis, controlMode, remoteFlightAxis, TouchSteering, WheelLift } from "./controls";
 import { destinations, earth, geography, markerCount, Expedition, total, worlds, type Stop } from "./expedition";
 import { gestureGuide } from "./gesture";
 import { sound } from "./sound";
@@ -82,9 +82,11 @@ function endTouch() {
 }
 function aimRemote(e: PointerEvent) {
   if (remotePointer !== e.pointerId) return;
-  steer = aimAxis((2 * e.clientX) / innerWidth - 1);
-  thrust = 1 - 0.6 * Math.abs(steer);
-  rise = !trip.flying ? 0 : aimAxis(1 - (2 * e.clientY) / innerHeight);
+  const horizontal = (2 * e.clientX) / innerWidth - 1;
+  const deflection = aimAxis(horizontal);
+  steer = trip.flying || trip.world?.orbit ? remoteFlightAxis(horizontal) : deflection;
+  thrust = 1 - 0.6 * Math.abs(deflection);
+  rise = trip.flying ? remoteFlightAxis(1 - (2 * e.clientY) / innerHeight) : 0;
 }
 canvas.onpointerdown = (e) => {
   if (!playing() || e.button !== 0) return;

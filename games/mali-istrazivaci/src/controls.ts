@@ -8,6 +8,15 @@ export function aimAxis(offset: number) {
   return Math.sign(offset) * Math.min(1, Math.max(0, (Math.abs(offset) - 0.13) / 0.72));
 }
 
+// Give the Magic Remote room for small corrections, with stronger steering near the screen edges.
+export function remoteFlightAxis(offset: number) {
+  const deadZone = 0.18;
+  const distance = Math.min(1, Math.abs(offset));
+  if (distance <= deadZone) return 0;
+  const travel = (distance - deadZone) / (1 - deadZone);
+  return Math.sign(offset) * 0.8 * travel * (0.6 + 0.4 * travel);
+}
+
 export class TouchSteering {
   readonly pointer: number;
   readonly destination: number;

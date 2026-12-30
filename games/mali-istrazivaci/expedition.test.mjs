@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
-import { aimAxis, controlMode, TouchSteering, WheelLift } from "./src/controls.ts";
+import { aimAxis, controlMode, remoteFlightAxis, TouchSteering, WheelLift } from "./src/controls.ts";
 import { Expedition, earth, geography, worlds, sites, drive, radius, total } from "./src/expedition.ts";
 
 function move(trip, seconds, thrust = 0, turn = 0, lift = 0, fps = 60) {
@@ -28,6 +28,29 @@ test("webOS takes precedence over touch and pointer jitter leaves the rocket lev
   assert.equal(aimAxis(0.1), 0);
   assert.equal(aimAxis(-1), -1);
   assert.ok(aimAxis(0.4) > 0 && aimAxis(0.4) < 1);
+});
+
+test("Magic Remote flight tolerates jitter and keeps fine steering distinct from a hard turn", () => {
+  assert.equal(remoteFlightAxis(-0.18), 0);
+  assert.equal(remoteFlightAxis(0.18), 0);
+  assert.ok(aimAxis(0.16) > 0);
+  for (let i = 19; i <= 100; i++) {
+    const offset = i / 100;
+    const turn = remoteFlightAxis(offset);
+    assert.ok(turn > remoteFlightAxis(offset - 0.01));
+    assert.ok(turn < aimAxis(offset));
+    assert.equal(remoteFlightAxis(-offset), -turn);
+  }
+  assert.equal(remoteFlightAxis(1.2), remoteFlightAxis(1));
+  for (const fps of [10, 60, 120]) {
+    const trip = new Expedition();
+    move(trip, 1, 1, remoteFlightAxis(0.5), remoteFlightAxis(0.5), fps);
+    const degrees = (Math.atan2(trip.forward.x, -trip.forward.z) * 180) / Math.PI;
+    assert.ok(degrees > 20 && degrees < 30);
+    assert.ok(trip.position.y > 3 && trip.position.y < 4);
+    move(trip, 1, 1, remoteFlightAxis(0.16), remoteFlightAxis(-0.16), fps);
+    assert.ok(Math.abs(trip.turn) < 0.001);
+  }
 });
 
 test("a short planet tap tolerates jitter, while a hold or drag starts manual flight", () => {
