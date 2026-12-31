@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚂</text></svg>"
+    />
+    <title>Svemirski vlak • Planet slatkiša</title>
+  </head>
+  <body>
+    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <defs>
+        <symbol id="playIcon" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z" /></symbol>
+        <symbol id="up" viewBox="0 0 24 24">
+          <path d="M3 16L12 6L21 16" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="audio" viewBox="0 0 24 24">
+          <path d="M2 8H6L12 3V21L6 16H2Z" />
+          <path d="M15 8Q20 12 15 16M18 5Q26 12 18 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="quiet" viewBox="0 0 24 24">
+          <path d="M2 8H6L12 3V21L6 16H2Z" />
+          <path d="M15 8L22 16M22 8L15 16" fill="none" stroke="currentColor" stroke-width="2" />
+        </symbol>
+        <symbol id="toot" viewBox="0 0 24 24">
+          <path d="M2 11Q1 13 3 15L10 15L18 21V5L10 11ZM5 16L7 22H11L9 16Z" />
+          <path d="M20 6L23 3M21 13H24M20 19L23 22" fill="none" stroke="currentColor" stroke-width="2" />
+        </symbol>
+      </defs>
+    </svg>
+    <canvas id="space" aria-label="Svemirski vlak i planeti slatkiša"></canvas>
+    <section id="intro" class="full">
+      <img id="hero" alt="Crveni parni vlak s tri prazna vagona putuje prema planetu slatkiša s ljubičastim šeširom." />
+      <h1>Svemirski <span>vlak</span></h1>
+      <button id="play" class="big">
+        <svg><use href="#playIcon" /></svg><span id="playLabel">Kreni</span></button
+      ><button class="bar menu" type="button">← Igre</button>
+    </section>
+    <main id="hud" hidden class="full">
+      <div id="markers"></div>
+      <div id="crew"></div>
+      <div id="pad" aria-label="Upravljanje vlakom"><div id="knob"></div></div>
+      <div id="bottom"><p id="tip" class="hint">Vozi strelicama ili odaberi planet</p></div>
+      <div id="access">
+        <button class="circle" id="rise" aria-label="Gore">
+          <svg><use href="#up" /></svg></button
+        ><button class="circle" id="sink" aria-label="Dolje">
+          <svg style="rotate: 180deg"><use href="#up" /></svg>
+        </button>
+      </div>
+      <button id="horn" class="circle" aria-label="Zatrubi">
+        <svg><use href="#toot" /></svg>
+      </button>
+    </main>
+    <nav id="corner" hidden>
+      <button class="circle" id="sound" aria-label="Zvuk">
+        <svg><use href="#audio" /></svg></button
+      ><button class="circle" id="stop" aria-label="Stanka i upute">
+        <svg viewBox="0 0 24 24">
+          <rect x="4" y="3" width="6" height="18" rx="2" />
+          <rect x="14" y="3" width="6" height="18" rx="2" />
+        </svg>
+      </button>
+    </nav>
+    <section class="sheet" id="station" hidden>
+      <p id="place"></p>
+      <h2 id="story" aria-live="polite"></h2>
+      <div id="stars" aria-hidden="true"></div>
+      <div id="trail"></div>
+      <div id="board"></div>
+      <div id="visitor" hidden><img id="face" alt="" /></div>
+      <p id="clue"></p>
+      <button class="big" id="act" hidden>
+        <svg><use href="#playIcon" /></svg>U vlak!
+      </button>
+    </section>
+    <section id="pairs" class="sheet" hidden>
+      <h2 id="pairtitle">Gdje je moja mama?</h2>
+      <div id="parents"></div>
+      <p id="feedback" aria-live="polite">Odaberi mališana pa njegovu mamu.</p>
+      <div id="kids"></div>
+      <div id="reward" hidden>
+        <div id="spell">🧑‍✈️</div>
+        <p id="finish"></p>
+        <button class="big" id="again">
+          <svg><use href="#playIcon" /></svg>Još jednom</button
+        ><button class="bar menu" type="button">← Igre</button>
+      </div>
+    </section>
+    <section id="pause" class="sheet" hidden>
+      <h2>Stanka</h2>
+      <p>
+        Drži prst na ekranu i povuci za skretanje ili uspon.<br />Za pomoć dodirni planet ili sličicu mališana.<br />↑ Gas &nbsp; ↓ Unatrag
+        &nbsp; ← → Skretanje<br />Q i E ili kotačić miša za visinu<br />Razmak za trubu &nbsp; · &nbsp; Esc za stanku<br />OK za put do
+        planeta ili stanku
+      </p>
+      <button class="big" id="resume">
+        <svg><use href="#playIcon" /></svg>Nastavi
+      </button>
+      <div class="actions"><button class="bar" id="restart">Od početka</button><button class="bar menu" type="button">← Igre</button></div>
+    </section>
+    <img id="ghost" hidden alt="" />
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
