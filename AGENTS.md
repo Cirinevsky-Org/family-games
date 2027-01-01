@@ -29,6 +29,13 @@ for the layout and commands; this file holds the rules.
 - Improve `templates/game/` only for things every future game should start with. Existing games are not updated
   retroactively unless asked.
 
+## Spoken assets
+
+Use the shared `voice-gen` skill for new lines. Keep the narrator for instructions, story narration, sports cues and train announcements.
+In Ivica i Marica, use 01-luka for Ivica, 02-iva for Marica, 05-bruno for Dad and 06-nada for the witch. Match the approved readings.
+Keep raw takes, profiles and keys private. Deliver the selected audio for offline playback. Some local scripts under output
+record immediately on import. Check them statically and never import them to test setup.
+
 ## Assets
 
 - Models are glTF Binary (`.glb`) exported from Blender into the game's `assets/`; the `.blend` lives in `assets-src/`.
